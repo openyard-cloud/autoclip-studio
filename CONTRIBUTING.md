@@ -59,6 +59,25 @@ Write the subject in the imperative, ≤ 72 characters ("Add music library", "Fi
 - **A video type (playbook)**: add `app/assets/playbooks/autoclip/<id>/` with `playbook.json` and a short `SKILL.md` recipe (hook, beats, pacing, ending).
 - **A template for the gallery**: make a template in AutoClip, choose **Export** (pick a licence and add your credit), and add the file as `examples/templates/<id>.autoclip-template` with a poster `examples/templates/<id>.jpg` (about 360×640, under 50 KB). Keep it small (a few MB at most), use only fonts, images and sounds you may share, name its columns clearly, and add a short CSV example of a few rows to `examples/` if it helps. Reviewers open the template's HTML before merging: it runs in everyone's AutoClip.
 
+## Releases (maintainers)
+
+Versions follow `MAJOR.MINOR.PATCH`; while AutoClip is below 1.0, a new feature bumps the minor number and fixes bump the patch. The number lives in one place, `__version__` in `app/__init__.py`, and every version has a section in [CHANGELOG.md](CHANGELOG.md) written for users in plain words: what they can do now, not commit messages.
+
+To publish a version:
+
+1. In a pull request, set `__version__` to the new number and add `## vX.Y.Z — YYYY-MM-DD` at the top of `CHANGELOG.md` with its points (the first few bullets are what the app's "new version" notice shows, so put the most useful first). Check the notes come out right: `.venv/bin/python -m app.changelog vX.Y.Z`.
+2. Merge it, then tag that commit on `main` and push the tag:
+
+   ```bash
+   git switch main && git pull
+   git tag -a vX.Y.Z -m "AutoClip Studio vX.Y.Z"
+   git push origin vX.Y.Z
+   ```
+
+3. The *Release* workflow (`.github/workflows/release.yml`) checks that the tag matches `__version__` and that the changelog has notes for it, runs the same checks as CI, and only then creates the GitHub Release with that changelog section as its notes. If something fails, nothing is published: fix it in a new pull request, then delete the tag (`git push origin :refs/tags/vX.Y.Z && git tag -d vX.Y.Z`) and tag again.
+
+Users' apps see the new release within a day (see *Updating* in the README).
+
 ## Reporting bugs and security issues
 
 Use the issue templates. For security problems (for example a way to read files or tokens through the API), please don't open a public issue: use GitHub's *Report a vulnerability* (Security tab) so it can be fixed first.

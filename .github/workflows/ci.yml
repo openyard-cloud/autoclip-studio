@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_call:  # release.yml runs these checks before it publishes a version
 
 permissions:
   contents: read

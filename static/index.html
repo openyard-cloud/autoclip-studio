@@ -476,6 +476,17 @@
   .crow .grow { flex:1; min-width:0; } .crow .t { display:block; font-weight:600; }
   .crow .d { display:block; font-size:13px; color:var(--text-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .crow .chev { width:16px; height:16px; color:var(--text-3); flex:none; }
+  /* "New version" notice (app/updates.py) and the app version */
+  .updnote { display:flex; gap:12px; align-items:flex-start; margin-bottom:16px; padding:14px 16px; border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:var(--radius-sm); background:var(--surface); font-size:13px; }
+  .updnote > .i { flex:none; margin-top:1px; color:var(--accent); }
+  .updnote .grow { flex:1; min-width:0; } .updnote .t { font-weight:600; }
+  .updnote ul { margin:6px 0 8px; padding-left:18px; color:var(--text-2); } .updnote li + li { margin-top:2px; }
+  .updnote .how { color:var(--text-2); } .updnote code { word-break:normal; white-space:nowrap; }
+  .updwrap { max-width:1180px; margin:0 auto; padding:28px 28px 0; } .updwrap ~ .page { padding-top:0; }
+  @media (max-width: 860px) { .updwrap { padding:20px 16px 0; } }
+  .appver { margin-top:28px; font-size:12px; color:var(--text-3); text-align:center; } .appver a { color:inherit; }
+  .side-foot .ver { display:flex; align-items:center; gap:6px; margin-top:10px; color:var(--text-3); } .side-foot .ver a { color:inherit; white-space:nowrap; }
+  .side-foot .ver .new { margin-left:auto; color:var(--accent); font-weight:600; text-decoration:none; }
   .ctile { width:36px; height:36px; flex:none; border-radius:10px; background:var(--surface-2); color:var(--text-2); display:flex; align-items:center; justify-content:center; font-weight:700; }
   .ctile .i { width:18px; height:18px; }
   .modal .card.cmodal { width:min(620px, 100%); }
@@ -683,6 +694,7 @@
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
   <symbol id="i-clip" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
   <symbol id="i-bar" viewBox="0 0 24 24"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></symbol>
+  <symbol id="i-update" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="16 12 12 8 8 12"/><line x1="12" y1="16" x2="12" y2="8"/></symbol>
   <symbol id="i-retry" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></symbol>
 </svg>
 
@@ -714,10 +726,26 @@
           </template>
         </div>
       </div>
+      <div class="ver" x-show="upd.current"><a :href="CHANGELOG_URL" target="_blank" rel="noopener" :title="t('What\'s new in each version')" x-text="t('Version {v}', {v: upd.current})"></a>
+        <a class="new" href="/connections" x-show="upd.update" @click.prevent="nav('/connections'); openConn('updates')" x-text="t('New: v{v}', {v: upd.latest?.version})"></a></div>
     </div>
   </aside>
 
   <div class="content">
+    <!-- a newer version is out (app/updates.py): what's new and how to update; hidden per version -->
+    <template x-if="upd.update && !upd.dismissed && route.page!=='project'">
+      <div class="updwrap">
+        <div class="updnote" role="status">
+          <svg class="i"><use href="#i-update"/></svg>
+          <div class="grow">
+            <div class="t" x-text="t('New version v{v}', {v: upd.latest.version})"></div>
+            <ul x-show="upd.latest.points.length"><template x-for="p in upd.latest.points"><li x-text="p"></li></template></ul>
+            <div class="how" x-html="updateHow()"></div>
+          </div>
+          <button type="button" class="btn ghost icon sm" @click="dismissUpdate()" :title="t('Dismiss')" :aria-label="t('Dismiss')"><svg class="i"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+    </template>
     <!-- ===================================================== STUDIO -->
     <section class="page" x-show="route.page==='studio'">
       <div class="page-head">
@@ -2579,9 +2607,15 @@
               <span class="grow"><span class="t">GitHub</span><span class="d" x-text="github.connected ? github.login + ' · ' + t('private repositories too') : t('Public repositories work without connecting')"></span></span>
               <span class="dot" :class="{ok: github.connected}"></span><svg class="i chev"><use href="#i-right"/></svg>
             </button>
+            <button type="button" class="crow" @click="openConn('updates')">
+              <span class="ctile"><svg class="i"><use href="#i-update"/></svg></span>
+              <span class="grow"><span class="t"><span x-t>Updates</span></span><span class="d" x-text="updateStatus()"></span></span>
+              <span class="dot" :class="{warn: upd.update, ok: upd.enabled && !upd.update}"></span><svg class="i chev"><use href="#i-right"/></svg>
+            </button>
           </div>
         </div>
       </div>
+      <p class="appver" x-show="upd.current">AutoClip Studio <span x-text="'v' + upd.current"></span> · <a :href="CHANGELOG_URL" target="_blank" rel="noopener"><span x-t>What's new</span></a></p>
     </section>
   </div>
 
@@ -3325,6 +3359,24 @@
               </div>
             </template>
       </div>
+      <div x-show="conn==='updates'" class="stack">
+        <div class="account"><span class="avatar lg"><svg class="i"><use href="#i-update"/></svg></span>
+          <div class="grow"><div class="t" x-text="'AutoClip Studio v' + upd.current"></div>
+            <div class="d small muted" x-text="updateStatus()"></div></div>
+          <a class="btn sm" :href="CHANGELOG_URL" target="_blank" rel="noopener"><span x-t>What's new</span><svg class="i"><use href="#i-ext"/></svg></a></div>
+        <template x-if="upd.update">
+          <div class="updnote" style="margin-bottom:0">
+            <svg class="i"><use href="#i-update"/></svg>
+            <div class="grow">
+              <div class="t" x-text="t('New version v{v}', {v: upd.latest.version})"></div>
+              <ul x-show="upd.latest.points.length"><template x-for="p in upd.latest.points"><li x-text="p"></li></template></ul>
+              <div class="how" x-html="updateHow()"></div>
+            </div>
+          </div>
+        </template>
+        <div class="field"><label class="toggle"><input type="checkbox" :checked="upd.enabled" @change="setUpdateCheck($event.target.checked)"><span x-t>Tell me when a new version is out</span></label>
+          <p class="hint"><span x-t>Once a day at most, AutoClip asks GitHub for its latest release. Nothing about you or your videos is sent.</span></p></div>
+      </div>
     </div>
   </div>
 
@@ -3524,6 +3576,7 @@ function tr(key, vars) {
   return s;
 }
 
+const CHANGELOG_URL = 'https://github.com/openyard-cloud/autoclip-studio/blob/main/CHANGELOG.md';
 const EDITOR_TABS = ['scenes', 'style', 'design', 'edit', 'review', 'export'];
 const ED_PAD = 44;  // timeline: left gutter for the track icons
 const KIND_NAMES = { fixed:'Fixed', fill:'Fill in', redraw:'Redraw' };
@@ -3597,6 +3650,7 @@ function app() {
     brandList: [], brand: null, brandBase: '', brandMissing: false, syncing: false,
     importer: { open:false, url:'', ref:'', busy:false, refs:null, refsLoading:false, refsError:'' }, newBrand: { open:false, name:'' },
     github: { connected:false, login:'' }, githubToken: '', githubSaving: false, githubRepos: [],
+    upd: { current:'', enabled:true, checked_at:null, latest:null, update:false, dismissed:false }, CHANGELOG_URL,
     creating: false, thinking: false, ideaForm: { niche:'', language:'English' },
     switching: false, claudeCode: '', apiKey: '', keyEdit: false, savingKey: false, footageEdit: false, footageKey: '', footageProvider: 'pixabay', savingFootage: false,
     cur: null, curMissing: false, tl: { captions:{}, scenes:[] }, baseTl: '', edTitle: '', baseTitle: '', preview: null, instruction: '',
@@ -3838,6 +3892,7 @@ function app() {
       });
       window.addEventListener('beforeunload', e => { if (this.dirty || this.brandDirty) { e.preventDefault(); e.returnValue = ''; } });
       await this.loadComposer();
+      this.loadUpdates();  // may ask GitHub (5 s at most); the page doesn't wait for it
       await Promise.all([this.refreshStatus(), this.loadProjects(), this.loadAutopilot(), this.loadVoices(this.form.language), this.loadLocalVoice(), this.loadBrands(), this.loadTemplates(), this.loadRefs(), this.loadMotion(), this.loadModels(), this.loadUsage(), this.loadWorkspaces(), this.loadLeftovers(), this.loadGithub(), this.loadStyles(), this.loadPlaybooks(), this.loadMusic(),
         this.api('/api/settings').then(s => { if (s) this.cfg = s; }).catch(() => {})]);
       // Plan limits move while videos render: keep the Usage page current.
@@ -4029,6 +4084,7 @@ function app() {
         audio: ['Music & sound effects', 'Background music and sound effects for your videos.'],
         footage: ['Stock footage', 'Real video clips behind each scene. Without a key, scenes use animated backgrounds in your brand colors.'],
         github: ['GitHub', 'Pick repositories when creating videos and import brand kits from them. Public repositories work without connecting.'],
+        updates: ['Updates', 'The version of AutoClip you have, and whether a newer one is out.'],
       }[k] || ['', ''];
       return { title: this.t(info[0]), desc: this.t(info[1]) };
     },
@@ -5293,6 +5349,32 @@ function app() {
       if (b?.id) { this.importer.open = false; this.say(this.t('Imported {name}', {name: b.name})); await this.loadBrands(); this.nav(`/brands/${b.id}`); }
     },
     async loadGithub() { this.github = await this.api('/api/github').catch(() => this.github); },
+    // ------------------------------------------------ new version notice (app/updates.py)
+    async loadUpdates() { const u = await this.api('/api/updates').catch(() => null); if (u) this.upd = u; },
+    updateStatus() {
+      const u = this.upd;
+      if (!u.enabled) return this.t('Off · you have v{v}', {v: u.current});
+      if (u.update) return this.t('New version v{v} · you have v{c}', {v: u.latest.version, c: u.current});
+      return this.t('Up to date · v{v}', {v: u.current}) + (u.checked_at ? ' · ' + this.t('checked {when}', {when: this.ago(u.checked_at)}) : '');
+    },
+    updateHow() {  // fixed markup; only the release link comes from GitHub, and it's escaped
+      const url = String(this.upd.latest?.url || CHANGELOG_URL).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+      return this.t('To update, stop AutoClip (Ctrl+C), run {pull} in its folder, then start it again with {start} (Windows: {cmd}).',
+        {pull: '<code>git pull</code>', start: '<code>./start.sh</code>', cmd: '<code>start.cmd</code>'})
+        + ` <a href="${url}" target="_blank" rel="noopener">${this.t('Release notes')}</a>`;
+    },
+    async dismissUpdate() {
+      const v = this.upd.latest?.version; if (!v) return;
+      this.upd.dismissed = true;
+      this.cfg.updates = { check: this.upd.enabled, dismissed: v };
+      await this.api('/api/settings/updates', { method:'PUT', body: this.cfg.updates }).catch(() => {});
+    },
+    async setUpdateCheck(on) {
+      if (await this.run(() => this.api('/api/settings/updates', { method:'PUT', body:{ check: on, dismissed: this.cfg.updates?.dismissed || '' } }), on ? 'Update check on' : 'Update check off')) {
+        const s = await this.api('/api/settings').catch(() => null); if (s) this.cfg = s;
+        await this.loadUpdates();
+      }
+    },
     async githubConnect() {
       this.githubSaving = true;
       const r = await this.run(() => this.api('/api/github', { method:'POST', body:{ token:this.githubToken.trim() } }));

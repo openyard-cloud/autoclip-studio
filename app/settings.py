@@ -12,6 +12,8 @@ DEFAULTS = {
     # rendered locally; Quick uses one extra small Claude call) —, "free" a library track with the video's mood, else
     # one looked up on Openverse (CC0 / CC BY), "elevenlabs" one generated (ElevenLabs credits), "off" no music.
     "music": {"auto": "compose"},
+    # The "new version" notice (updates.py): ask GitHub once a day at most; "dismissed" hides it for that version.
+    "updates": {"check": True, "dismissed": ""},
 }
 
 SECRET_KEYS = {"api_key", "pexels_api_key", "pixabay_api_key", "token", "elevenlabs_api_key"}
