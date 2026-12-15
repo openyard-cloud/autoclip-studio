@@ -173,6 +173,17 @@ def fit_frame(frame: str, src: tuple[int, int], dst: tuple[int, int]) -> str:
 
 _RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
 _SIMPLE = re.compile(r"(?:#root\s+|#root\s*>\s*)?((?:[\w-]+)?(?:[.#][\w-]+)+)")
+# `[id="x"]` and `[class~="x"]` mean `#x` and `.x`; Claude writes them for ids that don't make valid `#` selectors
+_ATTR = re.compile(r"""\[\s*(id|class)\s*(~?=)\s*(["']?)([\w-]+)\3\s*\]""")
+
+
+def _plain_selector(selector: str) -> str:
+    def plain(m):
+        kind, op, name = m.group(1), m.group(2), m.group(4)
+        if kind == "id" and op == "=":
+            return "#" + name
+        return "." + name if kind == "class" and op == "~=" else m.group(0)
+    return _ATTR.sub(plain, selector)
 
 
 class _TopLevel(HTMLParser):
@@ -204,7 +215,7 @@ class _TopLevel(HTMLParser):
 
 
 def _matches_top(selector: str, top: list[dict]) -> bool:
-    m = _SIMPLE.fullmatch(selector.strip())
+    m = _SIMPLE.fullmatch(_plain_selector(selector.strip()))
     if not m:
         return False
     part = m.group(1)
