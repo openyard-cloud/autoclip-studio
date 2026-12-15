@@ -9,6 +9,7 @@
   <a href="https://autoclip-connect.thihodev.workers.dev"><b>Website</b></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="docs/API.md">API</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="LICENSE">MIT</a>
 </p>
@@ -79,6 +80,19 @@ The first run creates `.venv`, installs dependencies (with [uv](https://github.c
 **Requirements:** Python 3.11+. For the Claude Motion engine also Node.js 22+ and FFmpeg (installed from the UI in one click: HyperFrames, its Chrome and the HyperFrames skills AutoClip bundles).
 
 Then open **Connections** and connect Claude — the only required step.
+
+## Updating
+
+When a new version is out, a notice at the top of the app says what's new. To update, stop AutoClip (Ctrl+C) and, in its folder, run:
+
+```bash
+git pull
+./start.sh          # Windows: start.cmd
+```
+
+Your videos and settings in `data/` stay as they are. What changed in each version is in [CHANGELOG.md](CHANGELOG.md) and on the [Releases](https://github.com/openyard-cloud/autoclip-studio/releases) page; the version you have is shown at the bottom of the sidebar and on the Connections page.
+
+**How the check works.** At most once a day, while the app is open, AutoClip asks GitHub's public API for this repository's latest release (`api.github.com/repos/openyard-cloud/autoclip-studio/releases`). It's a plain request without your GitHub token, and nothing about you or your videos is sent. The answer and the time are kept in `data/update-check.json`, so restarting doesn't ask again. Drafts and pre-releases are ignored. Offline, or GitHub slow? It gives up after 5 seconds, says nothing and tries again the next day. Closing the notice hides it until the next version. To turn the check off, open **Connections → Updates** and untick *Tell me when a new version is out*.
 
 ## Connections
 
@@ -255,7 +269,7 @@ A brand kit is a design system for videos: description, voice and tone, audience
 
 ## Configuration and safety
 
-Everything lives in `data/` (`autoclip.db` for settings and projects, renders, brand kits, music). Optional environment variables (or a `.env` file): `HOST`, `PORT`, `DATA_DIR`.
+Everything lives in `data/` (`autoclip.db` for settings and projects, renders, brand kits, music, and `update-check.json`, the last [update check](#updating)). Optional environment variables (or a `.env` file): `HOST`, `PORT`, `DATA_DIR`.
 
 > The app has no login of its own. Keep it on `127.0.0.1` (the default) or put it behind your own authentication before exposing it.
 
@@ -273,6 +287,7 @@ Everything lives in `data/` (`autoclip.db` for settings and projects, renders, b
 | `app/templates.py` · `app/sheets.py` · `app/template_files.py` | Templates: a Claude Motion video as a series format, and its episodes · sheets of episodes (columns, checks, images) · `.autoclip-template` files and the gallery |
 | `app/formats.py` | Other formats: a video at 9:16, 16:9 or 1:1 (Quick reframing, Claude Motion fitting and re-layout) |
 | `app/dub.py` | Dubs: a video in another language (the translation, fitting the new voice into the scenes, captions, texts and fonts) |
+| `app/updates.py` · `app/changelog.py` | The once-a-day check for a new version · `CHANGELOG.md` sections for release notes |
 | `tests/` | The test suite (pytest; no network, no Claude): `pip install -r requirements-dev.txt && python -m pytest` |
 | `static/index.html` · `static/locales/` | The whole UI (Alpine.js) · translations |
 | `website/` | The [website](https://autoclip-connect.thihodev.workers.dev): static files on Cloudflare Workers |

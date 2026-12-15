@@ -1,0 +1,50 @@
+name: Release
+
+# Pushing a version tag (git tag v1.2.3 && git push origin v1.2.3) publishes that version as a GitHub Release.
+# The tag must match __version__ in app/__init__.py and CHANGELOG.md must have a "## v1.2.3" section, whose text
+# becomes the release notes. CI's checks run first; nothing is published unless they all pass.
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: tag matches the app version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tag, app version and changelog agree
+        run: python -m app.changelog "$GITHUB_REF_NAME" > /dev/null
+
+  checks:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: publish the release
+    needs: [version, checks]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Release notes from CHANGELOG.md
+        run: python -m app.changelog "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "AutoClip Studio $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"

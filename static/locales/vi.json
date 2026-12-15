@@ -1514,5 +1514,22 @@
  "— the first text": "— lấy chữ đầu tiên",
  "— Claude writes it": "— Claude viết",
  "— keep the template's": "— giữ như mẫu",
- "Name them like your sheet's header row, so they match by themselves. A text or narration your sheet leaves out is written by Claude; an image or subject left out stays as in the template.": "Đặt tên giống dòng tiêu đề của bảng để tự khớp. Chữ hoặc lời đọc mà bảng không có thì Claude viết; ảnh hoặc chủ đề vẽ không có thì giữ như mẫu."
+ "Name them like your sheet's header row, so they match by themselves. A text or narration your sheet leaves out is written by Claude; an image or subject left out stays as in the template.": "Đặt tên giống dòng tiêu đề của bảng để tự khớp. Chữ hoặc lời đọc mà bảng không có thì Claude viết; ảnh hoặc chủ đề vẽ không có thì giữ như mẫu.",
+ "What's new in each version": "Có gì mới trong từng phiên bản",
+ "New: v{v}": "Mới: v{v}",
+ "New version v{v}": "Có bản mới v{v}",
+ "Updates": "Cập nhật",
+ "What's new": "Có gì mới",
+ "Tell me when a new version is out": "Báo khi có phiên bản mới",
+ "Once a day at most, AutoClip asks GitHub for its latest release. Nothing about you or your videos is sent.": "Mỗi ngày nhiều nhất một lần, AutoClip hỏi GitHub bản phát hành mới nhất. Không gửi gì về bạn hay video của bạn.",
+ "The version of AutoClip you have, and whether a newer one is out.": "Phiên bản AutoClip bạn đang dùng, và đã có bản mới hơn chưa.",
+ "Off · you have v{v}": "Đang tắt · bạn đang dùng v{v}",
+ "New version v{v} · you have v{c}": "Có bản mới v{v} · bạn đang dùng v{c}",
+ "Up to date · v{v}": "Đã là bản mới nhất · v{v}",
+ "checked {when}": "kiểm tra {when}",
+ "To update, stop AutoClip (Ctrl+C), run {pull} in its folder, then start it again with {start} (Windows: {cmd}).": "Để cập nhật, tắt AutoClip (Ctrl+C), chạy {pull} trong thư mục của nó, rồi mở lại bằng {start} (Windows: {cmd}).",
+ "Release notes": "Ghi chú phát hành",
+ "Update check on": "Đã bật báo phiên bản mới",
+ "Update check off": "Đã tắt báo phiên bản mới",
+ "Version {v}": "Phiên bản {v}"
 }

@@ -15,6 +15,7 @@ The web UI uses this JSON API; you can script it too. Everything runs on the loc
 | GET | `/api/voice`, `/api/voice/elevenlabs` | Voice-over status · the ElevenLabs account's voices |
 | GET, POST, DELETE | `/api/github`, `/api/github/repos`, `/api/github/refs?repo=` | GitHub connection, repositories, branches and tags |
 | GET, POST | `/api/motion`, `/api/motion/install` | Claude Motion status / one-click install |
+| GET | `/api/updates` | `{current, enabled, checked_at, latest: {version, url, points, published_at}, update, dismissed}`: this version and, when `updates.check` is on, a newer GitHub release (asked at most once a day, cached in `DATA_DIR/update-check.json`). `PUT /api/settings/updates` `{check, dismissed}` turns the check off or hides the notice for one version |
 
 ## Making videos
 

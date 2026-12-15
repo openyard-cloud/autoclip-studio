@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 import edge_tts
 
-from . import activity, audio, brands, channels, claude, compose, context, covers, db, design, dub, editor, formats, leftovers, localvoice, playbooks, sheets, styles, motion, pipeline, references, render, settings, template_files, templates, tts, usage
+from . import activity, audio, brands, channels, claude, compose, context, covers, db, design, dub, editor, formats, leftovers, localvoice, playbooks, sheets, styles, motion, pipeline, references, render, settings, template_files, templates, tts, updates, usage
 from .config import DATA_DIR, ROOT, VIDEOS_DIR
 
 logging.basicConfig(level=logging.INFO)
@@ -183,6 +183,11 @@ async def put_settings(section: str, value=Body(...)):
     settings.put(section, value)
     return {"ok": True}
 
+
+@app.get("/api/updates")
+async def update_status():
+    """This version and, when checking is on, a newer release (GitHub asked at most once a day)."""
+    return await updates.status()
 
 
 # ------------------------------------------------------------------ Claude connection
