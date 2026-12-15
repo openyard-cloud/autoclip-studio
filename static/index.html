@@ -1632,7 +1632,7 @@
                     <select x-select @change="preview = $event.target.value === latestFile() ? null : $event.target.value" :aria-label="t('Version to export')">
                       <template x-for="v in versions()" :key="v.file"><option :value="v.file" :selected="v.file === (preview || latestFile())" x-text="verLabel(v)"></option></template>
                     </select>
-                    <p class="small muted" style="margin:4px 0 0" x-text="t(expVer()?.dub ? 'This video in another language — the player on the left shows it.' : expVer()?.of ? 'This video in another format — the player on the left shows it.' : preview ? 'An older version — the player on the left shows it.' : 'The latest version — the player on the left shows it.')"></p>
+                    <p class="small muted" style="margin:4px 0 0" x-text="t(expVer()?.dub ? 'This video in another language — the player shows it.' : expVer()?.of ? 'This video in another format — the player shows it.' : preview ? 'An older version — the player shows it.' : 'The latest version — the player shows it.')"></p>
                   </div>
                   <div class="actions">
                     <a class="btn primary" :href="cur.video_path ? expUrl() : null" :aria-disabled="String(!cur.video_path)" :download="expName()"><svg class="i"><use href="#i-download"/></svg>
