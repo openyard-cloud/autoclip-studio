@@ -495,6 +495,18 @@ def _logo_xy(position: str, margin: int, size: tuple[int, int] | None = None) ->
     return x, y
 
 
+def crop_around(w: int, h: int, focus: list[float], drift: float | None = None) -> list[str]:
+    """ffmpeg filters that crop a frame already scaled to cover w×h around `focus` (x, y fractions of the picture),
+    kept inside the picture. With `drift` (the scene's length), a slow Ken Burns drift around the focus: like a centred
+    clip's, but at most 5% of the picture, so a wide clip cut down to a tall frame doesn't drift off its subject."""
+    fx, fy = (max(0.0, min(1.0, float(v))) for v in focus[:2])
+    pre, x = [], f"iw*{fx:.3f}-{w}/2"
+    if drift:
+        pre = ["scale=iw*1.12:-2"]
+        x += f"+min((iw-{w})*0.6,iw*0.05)*(t/{drift:.3f}-0.5)"
+    return pre + [f"crop={w}:{h}:x='clip({x},0,iw-{w})':y='clip(ih*{fy:.3f}-{h}/2,0,ih-{h})'"]
+
+
 async def _encode_scene(pid: str, scene: dict, clip_path: Path, voice_dur: float, words: list, tl: dict, style: dict,
                         layers: bool = False) -> Path:
     """One scene's video. layers=True: without captions and logo (they go on a separate transparent layer)."""
@@ -502,9 +514,11 @@ async def _encode_scene(pid: str, scene: dict, clip_path: Path, voice_dur: float
     cache = project_dir(pid) / "cache"
     logo = None if layers else style["logo"]
     is_motion = (scene.get("clip") or {}).get("provider") == "motion"
+    focus = None if is_motion else (scene.get("clip") or {}).get("focus")
     key = _hash("scene", str(clip_path), voice_dur, words, scene["text"], tl["captions"], tl["motion"], size,
                 scene.get("clip_start", 0), style["family"], style["fonts_dir"], logo,
-                scene["clip"].get("colors") if is_motion else None, layers, scene.get("chapter", ""))
+                scene["clip"].get("colors") if is_motion else None, layers, scene.get("chapter", ""),
+                *([focus] if focus else []))
     out = cache / f"scene_{key}.mp4"
     if out.exists():
         return out
@@ -512,6 +526,8 @@ async def _encode_scene(pid: str, scene: dict, clip_path: Path, voice_dur: float
     vf = [f"scale={w}:{h}:force_original_aspect_ratio=increase"]
     if is_motion:
         vf = ["noise=alls=5:allf=t", "vignette=angle=PI/5"]  # subtle grain keeps gradients from banding
+    elif focus:
+        vf += crop_around(w, h, focus, voice_dur if tl.get("motion") else None)
     elif tl.get("motion"):
         # Slow drift across a slightly larger frame (cheap, smooth Ken Burns).
         vf += ["scale=iw*1.12:-2", f"crop={w}:{h}:x='(iw-{w})*(0.2+0.6*t/{voice_dur:.3f})':y='(ih-{h})/2'"]

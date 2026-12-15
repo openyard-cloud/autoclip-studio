@@ -326,7 +326,8 @@ def _fit(text: str, slot: dict) -> str:
     if slot["case"] == "upper":
         text = text.upper()
     if len(text) > slot["max_chars"]:  # last resort: cut at a word, the check after the render still looks at it
-        text = text[:slot["max_chars"]].rsplit(" ", 1)[0].rstrip(" ,.;:") or text[:slot["max_chars"]]
+        # One character more, so a word that ends right at the limit is kept.
+        text = text[:slot["max_chars"] + 1].rsplit(" ", 1)[0].rstrip(" ,.;:")[:slot["max_chars"]] or text[:slot["max_chars"]]
     return text
 
 

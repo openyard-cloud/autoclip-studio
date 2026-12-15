@@ -1,0 +1,77 @@
+<template id="captions-template">
+  <div
+    data-composition-id="captions"
+    data-width="1080"
+    data-height="1920"
+    data-duration="6"
+    id="captions-root"
+  >
+    <div id="cap"></div>
+  </div>
+  <style>
+    #captions-root {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    :root {
+      --cap-band-top: 1600px;
+      --cap-band-height: 320px;
+    }
+#cap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 1600px;
+      height: 320px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+.caption-group {
+      position: absolute;
+      max-width: 80%;
+      padding: 29px 52px;
+      background: rgba(0, 0, 0, 0.72);
+      border-radius: 22px;
+      font-family: sans-serif;
+      font-weight: 700;
+      font-size: 73px;
+      line-height: 1.25;
+      text-align: center;
+      color: #fff;
+      opacity: 0;
+    }
+.caption-word {
+      color: rgba(255, 255, 255, 0.55);
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js" integrity="sha384-sG0Hv1tP1lZCk9KQmrIbY/XNwi+OY84GQqhMscbnsoBFqAz8KNCil1kvfL3Hbbk2" crossorigin="anonymous"></script>
+  <script>
+    (function () {
+      var GROUPS = [{"id":"group-0","start":0.1,"end":1.4,"text":"Sleep resets","words":[{"id":"word-0-0","text":"Sleep","start":0.1,"end":0.6},{"id":"word-0-1","text":"resets","start":0.6,"end":1.4}]},{"id":"group-1","start":1.4,"end":2.9,"text":"your brain","words":[{"id":"word-1-0","text":"your","start":1.4,"end":1.9},{"id":"word-1-1","text":"brain","start":1.9,"end":2.9}]},{"id":"group-2","start":3.1,"end":5.6,"text":"Step one: clean up","words":[{"id":"word-2-0","text":"Step","start":3.1,"end":3.5},{"id":"word-2-1","text":"one:","start":3.5,"end":4.0},{"id":"word-2-2","text":"clean","start":4.0,"end":4.8},{"id":"word-2-3","text":"up","start":4.8,"end":5.6}]}];
+      var cap = document.getElementById("cap");
+      var tl = gsap.timeline({ paused: true });
+      GROUPS.forEach(function (g) {
+        var el = document.createElement("div");
+        el.className = "caption-group";
+        g.words.forEach(function (w) {
+          var s = document.createElement("span");
+          s.className = "caption-word";
+          s.textContent = w.text + " ";
+          el.appendChild(s);
+        });
+        cap.appendChild(el);
+        tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.18, overwrite: "auto" }, g.start);
+        tl.to(el, { opacity: 0, duration: 0.12, overwrite: "auto" }, g.end);
+        tl.set(el, { opacity: 0, visibility: "hidden" }, g.end + 0.12);
+        g.words.forEach(function (w, i) {
+          tl.to(el.children[i], { color: "#ffffff", duration: 0.06 }, w.start);
+        });
+      });
+      tl.to({}, { duration: 6 }, 0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["captions"] = tl;
+    })();
+  </script>
+</template>

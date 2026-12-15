@@ -1,0 +1,27 @@
+<template id="frame-2-template">
+  <div id="root" data-composition-id="frame-2" data-width="1080" data-height="1920" data-start="0" data-duration="3">
+    <div class="clip frame-2-bg" data-start="0" data-duration="3" data-track-index="0"></div>
+    <h2 class="frame-2-head">Step 1: clean up</h2>
+    <ul class="frame-2-list">
+      <li>Waste is washed out</li>
+      <li>Memories are filed</li>
+      <li>Energy is restored</li>
+    </ul>
+  </div>
+  <style>
+    #root { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: hidden; font-family: sans-serif; }
+    .frame-2-bg { position: absolute; inset: 0; background: #0f2a2a; }
+    .frame-2-head { position: absolute; left: 90px; top: 360px; width: 900px; color: #7ff0c8; font-size: 96px; }
+    .frame-2-list { position: absolute; left: 90px; top: 620px; width: 900px; list-style: none; color: #ffffff;
+      font-size: 64px; line-height: 1.5; }
+  </style>
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      tl.fromTo(".frame-2-head", { x: -80, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5 }, 0);
+      tl.fromTo(".frame-2-list li", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.5 }, 0.6);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["frame-2"] = tl;
+    })();
+  </script>
+</template>

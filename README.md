@@ -17,7 +17,7 @@
 
 **Open-source studio that turns a topic, a website or a GitHub repo into a finished short video — planned with you, then written, voiced, designed and animated by Claude and edited by you. Paste a TikTok or YouTube link and it makes yours in the same format; turn the videos you like into templates for a whole series. A web UI for everything.**
 
-Make YouTube Shorts, TikToks, Facebook Reels or 16:9 YouTube videos; approve the idea — title, hook and scene list — before anything is made; learn the format of a video you like from its link; review them frame by frame; let Claude apply your comments; change any text, image, caption, font or color yourself, checked for layout and readability before each render; save a video as a template and make the next episodes from a list, in minutes and without designing again; export the video — or its layers for CapCut, Premiere and DaVinci — with a caption, hashtags and a cover. It runs on your own computer and uses your own Claude account (subscription or API key). No `.env`, no Docker: every connection is made from the UI.
+Make YouTube Shorts, TikToks, Facebook Reels or 16:9 YouTube videos; approve the idea — title, hook and scene list — before anything is made; learn the format of a video you like from its link; review them frame by frame; let Claude apply your comments; change any text, image, caption, font or color yourself, checked for layout and readability before each render; save a video as a template and make the next episodes from a list, in minutes and without designing again; make the same video in the other formats (9:16, 16:9, 1:1) without making it again; export the video — or its layers for CapCut, Premiere and DaVinci — with a caption, hashtags and a cover. It runs on your own computer and uses your own Claude account (subscription or API key). No `.env`, no Docker: every connection is made from the UI.
 
 <p align="center">
   <img src="website/public/shots/composer.webp" alt="Describe the video: topic, engine, format, video type, style and sound" width="49%">
@@ -31,7 +31,10 @@ Make YouTube Shorts, TikToks, Facebook Reels or 16:9 YouTube videos; approve the
   <img src="website/public/shots/plan.webp" alt="The idea to approve: title, what it's about, opening line and scenes, all editable" width="49%">
   <img src="website/public/shots/reference.webp" alt="Learned from a video: the format Claude wrote down from a TikTok, beat by beat" width="49%">
 </p>
-<p align="center"><sub>Describe it · approve the idea · review it frame by frame · change it yourself · make the series — see the <a href="https://autoclip-connect.thihodev.workers.dev">website</a> for a tour.</sub></p>
+<p align="center">
+  <img src="website/public/shots/formats.webp" alt="Other formats: the same video made in 16:9 and 1:1 as versions, each with its own download" width="98%">
+</p>
+<p align="center"><sub>Describe it · approve the idea · review it frame by frame · change it yourself · make the series · get every format — see the <a href="https://autoclip-connect.thihodev.workers.dev">website</a> for a tour.</sub></p>
 
 ```
  topic · website · GitHub repo · your files · a video you like (TikTok/YouTube link or file)
@@ -52,7 +55,7 @@ Make YouTube Shorts, TikToks, Facebook Reels or 16:9 YouTube videos; approve the
  review: comment on a moment, a range or a spot ─► Claude applies the round ─► next version
         │
         ▼
- design (Motion, live: texts · images · captions · fonts · colors · pauses, quality check) · timeline editor ─► export: MP4 · layers (CapCut, Premiere, DaVinci) · caption · cover
+ design (Motion, live: texts · images · captions · fonts · colors · pauses, quality check) · timeline editor ─► other formats: 9:16 · 16:9 · 1:1 ─► export: MP4 · layers (CapCut, Premiere, DaVinci) · caption · cover
         │
         ▼
  save as template ─► next episodes, one per line: new words, voice and captions in the same design (~3 min, no design run) ─► checked ─► ready
@@ -145,9 +148,16 @@ To finish a video in another editor, **Export → Layers for editing** makes a Z
 The **Export** tab works on the version you pick at its top (the one the player shows; the latest by default):
 
 - **Download** that version (and the chosen cover); on a phone, *Share* hands the file to any app.
-- **Layers for editing** — the ZIP described above, for CapCut, Premiere, DaVinci Resolve and Final Cut. Layers are always made from the latest version made by Claude or the Design tab (the project's sources describe that one), and the tab says which.
+- **Layers for editing** — the ZIP described above, for CapCut, Premiere, DaVinci Resolve and Final Cut. Layers are always made from the latest version made by Claude or the Design tab (the project's sources describe that one), and the tab says which; a copy in another format (see below) has its own layers and covers.
 - **Caption & hashtags** — Claude writes the title, caption, hashtags and keywords from what the video actually says; edit, save and copy them when you post.
 - **Cover image** — three covers from different moments with big text in the brand's font and accent color; pick one to download.
+
+## Other formats: 9:16, 16:9 and 1:1 from one video
+
+**Other formats** (in the Export tab, or the button at the top of a video) makes a finished video in the other shapes — vertical 9:16 for Shorts, TikTok and Reels, 16:9 for YouTube, square 1:1 for feed posts — without making it again: the words, voice, music, captions and timing stay as they are. Pick one or both; each becomes a version next to the one it came from (*v3 · 16:9*), which downloads on its own and has its own cover and layers. The project's own version doesn't change, so review, Design and Edit keep working on it.
+
+- **Quick** renders the timeline again at the new size, in about a minute per format and without Claude. Each background clip is reframed around what matters in it — the part of the picture whose edges and colors stand out (a person, a product), else the centre — so a 16:9 clip cut down to 9:16 keeps its subject.
+- **Claude Motion** lays the HyperFrames project out for the new canvas, then renders it with HyperFrames (a few minutes per format). Each scene is first fitted whole into the new frame — scaled and centred, its own background continuing around it — and the canvas, captions and slide transitions follow the new size; no Claude. Before anything runs, AutoClip lists the scenes that wouldn't read well that way: text that would end up too small, or a frame left mostly empty (a tall 9:16 scene in a wide 16:9 frame covers only a third of it). Tick **Let Claude lay out these scenes** to give each of them to Claude in one small call (the scene's HTML in, layout CSS out — texts, animation and timing untouched); the number of calls is shown before you start, and nothing is sent to Claude without that tick. HyperFrames' check then compares the new layout with the original video: a scene whose layout brought in problems (cut off, overlapping, covered) goes back to the fitted one, and the problems that remain are listed on the version.
 
 AutoClip doesn't connect to social networks or post for you: it focuses on making and editing the video, and you post it wherever you like.
 
@@ -227,6 +237,8 @@ Everything lives in `data/` (`autoclip.db` for settings and projects, renders, b
 | `app/brands.py` · `app/styles.py` · `app/playbooks.py` | Brand kits and imports · visual styles · video types |
 | `app/design.py` · `app/editor.py` · `app/layers.py` | Direct edits to Claude Motion projects · the timeline editor's export · layers for other editors |
 | `app/templates.py` | Templates: a Claude Motion video as a series format, and its episodes |
+| `app/formats.py` | Other formats: a video at 9:16, 16:9 or 1:1 (Quick reframing, Claude Motion fitting and re-layout) |
+| `tests/` | The test suite (pytest; no network, no Claude): `pip install -r requirements-dev.txt && python -m pytest` |
 | `static/index.html` · `static/locales/` | The whole UI (Alpine.js) · translations |
 | `website/` | The [website](https://autoclip-connect.thihodev.workers.dev): static files on Cloudflare Workers |
 | `app/assets/` | Bundled font, FrameJam styles and playbooks, GSAP skills (with their licenses), AutoClip playbooks |
@@ -238,7 +250,6 @@ Contributions are welcome — through pull requests; `main` is protected. Read [
 ## Roadmap ideas
 
 - More voices: [Kokoro](https://github.com/hexgrad/kokoro), [F5-TTS](https://github.com/SWivid/F5-TTS) (voice cloning); dubbing a video into other languages.
-- One video → several formats (9:16 ↔ 16:9 ↔ 1:1).
 - Templates with per-episode images and data columns (a spreadsheet of episodes), and a template gallery to share.
 - Retention-aware edits: read a TikTok retention graph and fix the scene where viewers swipe away.
 - AI-generated shots (ComfyUI + Wan / LTX-Video); clipping long videos into shorts.

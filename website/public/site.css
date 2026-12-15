@@ -125,6 +125,11 @@ h2 { font: 700 clamp(34px, 4.6vw, 56px)/1.05 var(--display); letter-spacing: -.0
 .pins b { font: 500 11px var(--mono); color: #ff8fa3; background: var(--accent-soft); padding: 3px 7px; border-radius: 6px; white-space: nowrap; }
 .pins .go { justify-content: center; background: linear-gradient(135deg, var(--accent), #ff6a52); color: #fff; font-weight: 600; }
 .swatches { display: flex; gap: 8px; margin-top: 18px; } .swatches i { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line-2); }
+.ratios { display: flex; align-items: end; gap: 10px; height: 54px; margin-top: 18px; }
+.ratios i { display: block; border-radius: 6px; border: 2px solid var(--accent); background: linear-gradient(160deg, rgba(255,138,91,.18), transparent); animation: ratio 3.6s ease-in-out infinite; }
+.ratios .r916 { width: 30px; height: 54px; } .ratios .r169 { width: 72px; height: 41px; animation-delay: 1.2s; } .ratios .r11 { width: 46px; height: 46px; animation-delay: 2.4s; }
+@keyframes ratio { 0%, 40%, 100% { opacity: .45; transform: translateY(0); } 15% { opacity: 1; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .ratios i { animation: none; opacity: 1; } }
 
 /* steps */
 .steps { display: grid; gap: 22px; }

@@ -10,7 +10,7 @@ import time
 import uuid
 from pathlib import Path
 
-from . import activity, audio, brands, claude, compose, context, db, design, editor, layers, motion, references, playbooks, render, settings, tts, usage
+from . import activity, audio, brands, claude, compose, context, db, design, editor, formats, layers, motion, references, playbooks, render, settings, tts, usage
 from .config import DATA_DIR, VIDEOS_DIR
 
 log = logging.getLogger("pipeline")
@@ -248,10 +248,15 @@ async def _render_version(pid: str, note: str) -> dict:
 
 # ---------- the music alone: a new score or volume for a finished video, the picture untouched ----------
 
+def own(v: dict) -> bool:
+    """A version made from the project's own sources: not a timeline-editor export, not a copy in another format."""
+    return not v.get("edited") and not v.get("of")
+
+
 def _base_version(p: dict) -> dict | None:
     """The newest version made by Claude Motion or the Design tab (the timeline editor's exports don't match the
     project's audio clips)."""
-    return next((v for v in reversed(_extra(p)["versions"]) if not v.get("edited")), None)
+    return next((v for v in reversed(_extra(p)["versions"]) if own(v)), None)
 
 
 def music_info(p: dict) -> dict:
@@ -677,7 +682,7 @@ def edit_base(p: dict) -> dict | None:
     if saved.get("base") and (VIDEOS_DIR / saved["base"]["file"]).exists():
         return saved["base"]
     for v in reversed(vs):
-        if not v.get("edited") and (VIDEOS_DIR / v["file"]).exists():
+        if own(v) and (VIDEOS_DIR / v["file"]).exists():
             return {"version": v["version"], "file": v["file"]}
     return None
 
@@ -706,31 +711,179 @@ def layers_base(p: dict) -> dict | None:
     """The version layers are made from: the latest one made by Claude or the Design tab (not an Edit-tab export),
     since the project's sources describe that one."""
     for v in reversed(_extra(p)["versions"]):
-        if not v.get("edited") and (VIDEOS_DIR / v["file"]).exists():
+        if own(v) and (VIDEOS_DIR / v["file"]).exists():
             return {"version": v["version"], "file": v["file"]}
     return None
 
 
-async def export_layers(pid: str):
-    """The latest (non-edited) version as separate layers for other editors → extra["layers"]."""
+async def export_layers(pid: str, fmt: str | None = None):
+    """The latest (non-edited) version as separate layers for other editors → extra["layers"]; with `fmt`, its copy
+    in that format → that version's "layers"."""
     from . import layers
     p = db.get_project(pid)
-    base = layers_base(p)
+    variant = _variant(p, fmt) if fmt else None
+    base = variant or layers_base(p)
     if not base:
         raise ValueError("Render the video first")
     activity.start(pid)
-    activity.add(pid, f"Exporting the layers of version {base['version']}")
+    activity.add(pid, f"Exporting the layers of version {base['version']}" + (f" · {formats.LABELS[fmt]}" if variant else ""))
     db.update_project(pid, status="rendering", progress=2)
     report = _reporter(pid)
     try:
         async with (_motion_lock if is_motion(p) else _render_lock):
-            out = await layers.export(p, base, report)
+            if variant:
+                out = await layers.export({**p, "timeline": variant.get("timeline") or p["timeline"]}, base, report,
+                                          root=formats_root(pid, fmt) if is_motion(p) else None, suffix=f"_{fmt}")
+            else:
+                out = await layers.export(p, base, report)
     finally:
         STAGES.pop(pid, None)
     extra = _extra(db.get_project(pid))
-    extra["layers"] = {"version": base["version"], "file": out.name, "size": out.stat().st_size, "at": time.time()}
+    info = {"version": base["version"], "file": out.name, "size": out.stat().st_size, "at": time.time()}
+    if variant:
+        for v in extra["versions"]:
+            if v["file"] == variant["file"]:
+                v["layers"] = info
+    else:
+        extra["layers"] = info
     db.update_project(pid, extra=extra, status="ready", progress=100, error=None)
     activity.add(pid, "Layers ready", "done")
+
+
+# ---------- other formats: the same video at 9:16, 16:9 or 1:1, each a version of the project (formats.py) ----------
+
+# What a running formats job is making, for the UI's steps: {pid: {"formats": [...], "at": index}}.
+FORMAT_JOBS: dict[str, dict] = {}
+
+
+def formats_root(pid: str, fmt: str) -> Path:
+    """The Claude Motion project copied and laid out for another format."""
+    return render.project_dir(pid) / "formats" / fmt
+
+
+def _variant(p: dict, fmt: str) -> dict | None:
+    """The project's newest copy in `fmt`."""
+    return next((v for v in reversed(_extra(p)["versions"]) if v.get("of") and v.get("format") == fmt
+                 and (VIDEOS_DIR / v["file"]).exists()), None)
+
+
+def main_format(p: dict) -> str:
+    return formats.normalize((p.get("timeline") or {}).get("format") or p["request"].get("format"))
+
+
+def formats_plan(p: dict) -> dict:
+    """What making the other formats would do, before anything runs: per format, which Claude Motion scenes read
+    well fitted and which would need a small Claude call to be laid out again."""
+    base = layers_base(p)
+    motion_root = motion.project_root(p["id"]) if is_motion(p) else None
+    out = []
+    for fmt in formats.others(main_format(p)):
+        item = {"format": fmt, "label": formats.LABELS[fmt], "scenes": len((p.get("timeline") or {}).get("scenes") or []),
+                "relayout": [], "version": None}
+        if motion_root and (motion_root / "index.html").exists():
+            scenes = formats.plan(motion_root, fmt)
+            item["scenes"] = len(scenes)
+            item["relayout"] = [{"n": s["n"], "reasons": s["reasons"]} for s in scenes if s["reasons"]]
+        if (v := _variant(p, fmt)):
+            item["version"] = {"version": v["version"], "file": v["file"], "current": bool(base and v["of"] == base["version"])}
+        out.append(item)
+    return {"engine": "motion" if is_motion(p) else "classic", "format": main_format(p),
+            "base": base and base["version"], "formats": out}
+
+
+async def make_formats(pid: str, fmts: list[str], relayout: bool = False):
+    """Make the video in other formats, one after the other; each becomes a version "v<N> · <format>" of the latest
+    version made from the project's sources. A format that fails is reported and the others go on."""
+    p = db.get_project(pid)
+    base = layers_base(p)
+    if not base:
+        raise ValueError("Render the video first")
+    fmts = [f for f in formats.ORDER if f in fmts and f != main_format(p)]
+    activity.start(pid)
+    FORMAT_JOBS[pid] = {"formats": fmts, "at": 0}
+    db.update_project(pid, status="rendering", progress=1, error=None)
+    failed, baseline = [], None
+    try:
+        for i, fmt in enumerate(fmts):
+            FORMAT_JOBS[pid]["at"] = i
+
+            def report(value: int, label: str, i=i):
+                STAGES[pid] = label
+                db.update_project(pid, progress=max(1, int((i + value / 100) / len(fmts) * 100)))
+
+            activity.add(pid, f"Making the {formats.LABELS[fmt]} version of version {base['version']}")
+            try:
+                if is_motion(p) and baseline is None:
+                    report(2, "Checking the original layout")
+                    async with _motion_lock:
+                        baseline = await _check_keys(pid)
+                await (_motion_format if is_motion(p) else _quick_format)(pid, fmt, base, relayout, baseline, report)
+                activity.add(pid, f"The {formats.LABELS[fmt]} version is ready", "done")
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                log.exception("format %s of %s failed", fmt, pid)
+                failed.append(f"{formats.LABELS[fmt]}: {e.__class__.__name__}: {e}"[:300])
+                activity.add(pid, f"Couldn't make the {formats.LABELS[fmt]} version: {str(e)[:200]}", "warn")
+    finally:
+        FORMAT_JOBS.pop(pid, None)
+        STAGES.pop(pid, None)
+        db.update_project(pid, status="ready", progress=100,
+                          error=("Some formats couldn't be made — " + " · ".join(failed))[:1000] if failed else None)
+
+
+async def _check_keys(pid: str) -> set[str]:
+    """The quality-check findings the original already has, so a format only reports what its layout brought in."""
+    copy = render.project_dir(pid) / "formats" / "_baseline"
+    try:
+        design.baseline_copy(motion.project_root(pid), copy)
+        return {i["key"] for i in design.issues(await motion.check(copy))}
+    except Exception:
+        log.warning("baseline check for formats failed", exc_info=True)
+        return set()
+    finally:
+        shutil.rmtree(copy, ignore_errors=True)
+
+
+async def _motion_format(pid: str, fmt: str, base: dict, relayout: bool, baseline: set[str], report):
+    p = db.get_project(pid)
+    req = {**p["request"], "format": fmt}
+    root = formats_root(pid, fmt)
+    out = VIDEOS_DIR / f"{pid}_v{base['version']}_{fmt}.mp4"
+    async with _motion_lock:
+        done = await formats.make_motion(pid, motion.project_root(pid), root, fmt, relayout, baseline, report)
+        await motion.render_edits(pid, req, out, lambda v, label: report(45 + v * 55 // 100, label), low=0, root=root)
+    await render.thumbnail(out)
+    shutil.rmtree(root / "renders", ignore_errors=True)  # the version keeps the video; the project stays for layers
+    _save_variant(pid, out, base, fmt, {k: done[k] for k in ("relaid", "unreadable", "calls", "issues")})
+
+
+async def _quick_format(pid: str, fmt: str, base: dict, relayout: bool, baseline, report):
+    p = db.get_project(pid)
+    out = VIDEOS_DIR / f"{pid}_v{base['version']}_{fmt}.mp4"
+    async with _render_lock:
+        tl = await formats.quick_timeline(pid, p["timeline"], fmt, report)
+        report(30, "Rendering")
+        tl = await render.render_timeline(pid, tl, out, lambda f: report(30 + int(f * 70), "Rendering"))
+    await render.thumbnail(out)
+    _save_variant(pid, out, base, fmt, {"timeline": tl})
+
+
+def _save_variant(pid: str, out: Path, base: dict, fmt: str, info: dict):
+    """The format's video as a version of the project, next to `base` ("v<N> · 16:9"); an earlier copy of the same
+    version in that format is replaced. The project's own version, timeline and video stay as they are."""
+    p = db.get_project(pid)
+    extra = _extra(p)
+    old = [v for v in extra["versions"] if v.get("of") == base["version"] and v.get("format") == fmt]
+    for v in old:  # same file name: its strip, covers and layers belong to the old render
+        for f in [f"{Path(v['file']).stem}_strip.jpg", *(c["file"] for c in (v.get("covers") or {}).get("items") or []),
+                  (v.get("layers") or {}).get("file")]:
+            if f:
+                (VIDEOS_DIR / f).unlink(missing_ok=True)
+    extra["versions"] = [v for v in extra["versions"] if v not in old] + [
+        {"version": base["version"], "file": out.name, "format": fmt, "of": base["version"],
+         "note": f"{formats.LABELS[fmt]} version of v{base['version']}", "at": time.time(), **info}]
+    db.update_project(pid, extra=extra)
 
 
 # ---------- review: comments on the render, applied by Claude ----------

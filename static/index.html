@@ -344,6 +344,13 @@
   .pubkit { display:grid; margin-top:14px; border:1px solid var(--border); border-radius:var(--radius-sm); }
   .pubrow { display:flex; align-items:center; gap:10px; padding:10px 12px; flex-wrap:wrap; } .pubrow + .pubrow { border-top:1px solid var(--border); }
   .pubrow .grow { flex:1; min-width:150px; } .pubrow .t { display:block; font-weight:600; } .pubrow .d { display:block; font-size:12px; color:var(--text-2); }
+  .fmtrow { cursor:pointer; transition:background .15s; } .fmtrow:hover { background:var(--surface-2); } .fmtrow.on { background:var(--accent-soft); }
+  .fmtrow input[type=checkbox] { width:16px; height:16px; margin:0; accent-color:var(--accent); flex:none; }
+  .fmtrow.on .ctile { background:var(--surface); color:var(--accent); }
+  .ctile .ar { display:inline-block; border:2px solid currentColor; border-radius:3px; }
+  .ctile .ar.shorts { width:11px; height:19px; } .ctile .ar.youtube { width:21px; height:12px; } .ctile .ar.square { width:16px; height:16px; }
+  .ver .chip.fmt { padding:0 7px; font-size:11px; } .ver .chip.fmt::before { display:none; }
+  .pubkit.fmts { overflow:hidden; }
   .feed .ev { display:flex; gap:8px; font-size:13px; line-height:1.4; }
   .feed .ev .t { color:var(--text-3); font-size:11px; width:44px; flex:none; padding-top:2px; font-variant-numeric:tabular-nums; }
   .feed .ev.say .x { font-style:italic; color:var(--text); }
@@ -634,6 +641,7 @@
   <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-formats" viewBox="0 0 24 24"><rect x="2" y="7" width="14" height="10" rx="1.5"/><rect x="15" y="3" width="7" height="12" rx="1.5"/><rect x="5" y="17" width="5" height="5" rx="1"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol>
   <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
@@ -1059,6 +1067,7 @@
             <div class="actions">
               <button class="btn ghost" x-show="workspaces.length" @click="askMove(cur)" :title="t('Move to a project')"><svg class="i"><use href="#i-folder"/></svg><span x-text="workspaces.find(w => w.id === cur.workspace_id)?.name || t('No project')"></span></button>
               <button class="btn" x-show="isMotion(cur) && cur.video_path && !isBusy(cur)" @click="tplNew = { open:true, name: projTitle(cur), busy:false, ws: cur.workspace_id && !workspaces.find(w => w.id === cur.workspace_id)?.template_id }" :title="t('Make new episodes in this design without designing them again')"><svg class="i"><use href="#i-grid"/></svg><span x-t>Save as template</span></button>
+              <button class="btn" x-show="cur.video_path && !isBusy(cur) && route.sub!=='export'" @click="fmGo()" :title="t('Make this video in 9:16, 16:9 or 1:1 without making it again')"><svg class="i"><use href="#i-formats"/></svg><span x-t>Other formats</span></button>
               <a class="btn" x-show="cur.video_path" :href="expUrl()" :download="expName()" :title="t('Version {v}', {v: expVer()?.version || cur.version})"><svg class="i"><use href="#i-download"/></svg><span x-text="versions().length > 1 ? t('Download v{n}', {n: expVer()?.version || cur.version}) : t('Download')"></span></a>
               <button class="btn" x-show="cur.status==='failed'" @click="retry(cur)" :disabled="missingSetup().length > 0"><svg class="i"><use href="#i-retry"/></svg><span x-t>Retry</span></button>
               <button class="btn ghost danger" :title="t('Delete video')" @click="askDelete(cur)"><svg class="i"><use href="#i-trash"/></svg></button>
@@ -1092,7 +1101,7 @@
                   </template>
                 </ol>
                 <div class="bar run" style="margin-bottom:6px"><i :style="`width:${Math.max(4,cur.progress)}%`"></i></div>
-                <p class="hint" style="margin:0 0 10px" x-text="t(isMotion(cur) ? 'Usually 10–20 minutes. You can leave this page — the video keeps going.' : 'Usually about a minute. You can leave this page — the video keeps going.')"></p>
+                <p class="hint" style="margin:0 0 10px" x-text="t(cur.formats_job ? (isMotion(cur) ? 'A few minutes per format. You can leave this page — the video keeps going.' : 'About a minute per format. You can leave this page — the video keeps going.') : isMotion(cur) ? 'Usually 10–20 minutes. You can leave this page — the video keeps going.' : 'Usually about a minute. You can leave this page — the video keeps going.')"></p>
                 <div class="feed">
                   <template x-for="(e, i) in [...(live.events||[])].reverse().slice(0, 14)" :key="e.at + ':' + i">
                     <div class="ev" :class="e.kind"><span class="t" x-text="clock(e.at)"></span><span class="x" x-text="e.kind==='say' ? '“' + e.text.replace(/^“|”$/g, '') + '”' : t(e.text)"></span></div>
@@ -1136,12 +1145,12 @@
                   <div class="lbl" style="margin:4px 0"><span x-t>Versions</span></div>
                   <template x-for="v in versions()" :key="v.file">
                     <div class="ver" :class="(preview||latestFile())===v.file && 'on'" @click="preview = v.file===latestFile() ? null : v.file">
-                      <span class="n" x-text="'v'+v.version"></span><span class="note" x-text="verNote(v)" :title="verNote(v) + (v.model ? ' — ' + modelLabel(v.model) + (v.effort ? ' · ' + effortLabel(v.effort) : '') : '')"></span>
+                      <span class="n" x-text="'v'+v.version"></span><span class="chip fmt" x-show="v.of" x-text="fmtRatio(v.format)"></span><span class="note" x-text="verNote(v)" :title="verNote(v) + (v.model ? ' — ' + modelLabel(v.model) + (v.effort ? ' · ' + effortLabel(v.effort) : '') : '')"></span>
                       <span class="small muted" x-show="v.model" x-text="modelShort(v.model)"></span>
                       <span class="small muted" x-show="v.file===latestFile()"><span x-t>latest</span></span>
                     </div>
                   </template>
-                  <p class="hint" x-show="preview"><span x-t>Viewing an older version: Download, Share and covers use this version.</span> <a href="#" @click.prevent="preview=null" x-t>Back to the latest</a></p>
+                  <p class="hint" x-show="preview"><span x-text="expVer()?.of ? t('Viewing the {f} version: Download, Share, covers and layers use it.', {f: fmtRatio(expVer().format)}) : t('Viewing an older version: Download, Share and covers use this version.')"></span> <a href="#" @click.prevent="preview=null" x-t>Back to the latest</a></p>
                 </div>
               </div>
             </div>
@@ -1586,7 +1595,7 @@
                     <select x-select @change="preview = $event.target.value === latestFile() ? null : $event.target.value" :aria-label="t('Version to export')">
                       <template x-for="v in versions()" :key="v.file"><option :value="v.file" :selected="v.file === (preview || latestFile())" x-text="verLabel(v)"></option></template>
                     </select>
-                    <p class="small muted" style="margin:4px 0 0" x-text="t(preview ? 'An older version — the player on the left shows it.' : 'The latest version — the player on the left shows it.')"></p>
+                    <p class="small muted" style="margin:4px 0 0" x-text="t(expVer()?.of ? 'This video in another format — the player on the left shows it.' : preview ? 'An older version — the player on the left shows it.' : 'The latest version — the player on the left shows it.')"></p>
                   </div>
                   <div class="actions">
                     <a class="btn primary" :href="cur.video_path ? expUrl() : null" :aria-disabled="String(!cur.video_path)" :download="expName()"><svg class="i"><use href="#i-download"/></svg>
@@ -1599,16 +1608,50 @@
                       <span class="ctile"><svg class="i"><use href="#i-layers"/></svg></span>
                       <span class="grow"><span class="t" x-t>Layers for editing</span>
                         <span class="d"><span x-t>Scenes as separate clips, captions on a transparent layer, voice / music / SFX tracks, SRT and a timeline — for CapCut, Premiere, DaVinci Resolve or Final Cut.</span></span>
-                        <span class="d" x-show="layerVer()" style="margin-top:4px"><strong x-text="t('Made from version {n}', {n: layerVer()})"></strong>
+                        <span class="d" x-show="layerVer()" style="margin-top:4px"><strong x-text="expVer()?.of ? t('Made from the {f} version of v{n}', {f: fmtRatio(expVer().format), n: layerVer()}) : t('Made from version {n}', {n: layerVer()})"></strong>
                           <span x-show="expVer() && layerVer() !== expVer().version" x-text="' — ' + t('layers come from the latest version made by Claude or the Design tab; older versions and Edit-tab exports can’t be split into layers.')"></span></span></span>
                       <template x-if="layersReady()">
-                        <span class="actions" style="gap:6px"><a class="btn sm primary" :href="`/videos/${cur.extra.layers.file}`" download><svg class="i"><use href="#i-download"/></svg><span x-text="t('ZIP · {size}', {size: fmtBytes(cur.extra.layers.size)})"></span></a>
+                        <span class="actions" style="gap:6px"><a class="btn sm primary" :href="`/videos/${layersInfo().file}`" download><svg class="i"><use href="#i-download"/></svg><span x-text="t('ZIP · {size}', {size: fmtBytes(layersInfo().size)})"></span></a>
                           <button class="btn sm ghost" @click="exportLayers()" :disabled="isBusy(cur)" :title="t('Make them again')"><svg class="i"><use href="#i-retry"/></svg></button></span>
                       </template>
                       <template x-if="!layersReady()">
                         <button class="btn sm" @click="exportLayers()" :disabled="isBusy(cur) || !cur.video_path"><span x-text="t(isMotion(cur) ? 'Prepare layers (a few minutes)' : 'Prepare layers')"></span></button>
                       </template>
                     </div>
+                  </div>
+                </div>
+                <div class="card" id="other-formats" x-show="cur.video_path" x-effect="route.sub==='export' && cur?.video_path && fmLoad(cur.id, (cur.extra?.versions || []).length, isBusy(cur))">
+                  <div class="card-head"><div class="grow"><h2><span x-t>Other formats</span></h2>
+                    <p><span x-t>The same video in another shape, without making it again: same words, voice, music, captions and timing. Each one is a version you can download, with its own cover and layers.</span>
+                      <span x-show="fm.plan?.base" x-text="' ' + t('Made from version {v}.', {v: fm.plan?.base})"></span></p></div></div>
+                  <div class="empty small" x-show="!fm.plan && fm.loading"><span class="spin"></span></div>
+                  <p class="hint warn" x-show="fm.error" x-text="fm.error"></p>
+                  <div class="pubkit fmts" x-show="fm.plan" role="group" :aria-label="t('Other formats')">
+                    <template x-for="f in (fm.plan?.formats || [])" :key="f.format">
+                      <label class="pubrow fmtrow" :class="fm.pick.includes(f.format) && 'on'">
+                        <input type="checkbox" :value="f.format" x-model="fm.pick" :disabled="isBusy(cur)">
+                        <span class="ctile" aria-hidden="true"><span class="ar" :class="f.format"></span></span>
+                        <span class="grow"><span class="t"><span x-text="f.label"></span> <span class="small muted" style="font-weight:400" x-text="t(fmtUse(f.format))"></span></span>
+                          <span class="d" x-text="fmNote(f)"></span>
+                          <span class="d" x-show="f.version" style="margin-top:3px"><strong x-text="f.version?.current ? t('Made — version {v}', {v: f.version?.version}) : t('Made from an older version (v{v}) — make it again for the latest', {v: f.version?.version})"></strong></span></span>
+                        <span class="actions" style="gap:6px" x-show="f.version" @click.stop>
+                          <button type="button" class="btn sm ghost" @click.prevent="preview = f.version.file" :title="t('Show it in the player')"><svg class="i"><use href="#i-play"/></svg></button>
+                          <a class="btn sm" :href="f.version ? `/videos/${f.version.file}` : null" :download="fmFileName(f)" @click.stop><svg class="i"><use href="#i-download"/></svg><span x-t>Download</span></a></span>
+                      </label>
+                    </template>
+                  </div>
+                  <div class="notice warn" style="margin-top:12px" x-show="fmRelayoutCount()">
+                    <svg class="i" style="margin-top:2px"><use href="#i-alert"/></svg>
+                    <div style="flex:1;min-width:0">
+                      <label class="toggle" style="align-items:flex-start"><input type="checkbox" x-model="fm.relayout" :disabled="!status.claude?.ok" style="margin-top:2px">
+                        <span x-text="t('Let Claude lay out the {n} scene(s) that don’t fit the new shape — one small Claude call per scene, {n} in all.', {n: fmRelayoutCount()})"></span></label>
+                      <p class="hint" style="color:inherit;opacity:.85" x-show="!status.claude?.ok"><span x-t>Connect Claude in Connections to use this.</span></p>
+                      <p class="hint" style="color:inherit;opacity:.85" x-text="t(fm.relayout && status.claude?.ok ? 'Claude only moves and resizes things for the new shape; texts, animation and timing stay. A scene whose new layout fails the check stays fitted.' : 'Without Claude, those scenes are fitted whole into the frame — smaller, with their background around them.')"></p></div>
+                  </div>
+                  <div class="actions" style="margin-top:12px;align-items:center">
+                    <button class="btn primary" @click="makeFormats()" :disabled="!fm.pick.length || isBusy(cur) || fm.busy"><span class="spin" x-show="fm.busy"></span><svg class="i" x-show="!fm.busy"><use href="#i-formats"/></svg>
+                      <span x-text="fm.pick.length ? t('Make {n} format(s)', {n: fm.pick.length}) : t('Pick a format')"></span></button>
+                    <span class="hint" style="margin:0" x-text="fmTimeNote()"></span>
                   </div>
                 </div>
                 <div class="card">
@@ -2425,7 +2468,7 @@
               <div class="field"><label x-text="t('{format} — length (seconds)', {format: fmtName(f)})"></label><input type="number" min="10" max="1200" step="5" x-model.number="chan.data.lengths[f]"></div></template></div>
           <div class="field"><label><span x-t>The first videos</span></label>
             <div class="eprows"><template x-for="(v, n) in chan.data.first_videos" :key="n">
-              <div class="eprow"><span class="n" x-text="n + 1"></span><div class="pillar"><input x-model="v.title" maxlength="120"><span class="small muted" x-text="[chan.formats.length > 1 && fmtName(v.format), v.pillar, v.hook && '“' + v.hook + '”'].filter(Boolean).join(' · ')"></span></div>
+              <div class="eprow"><span class="n" x-text="n + 1"></span><div class="pillar"><input x-model="v.title" maxlength="120"><span class="small muted" x-text="[chan.formats.length > 1 && fmtRatio(v.format), v.pillar, v.hook && '“' + v.hook + '”'].filter(Boolean).join(' · ')"></span></div>
                 <button type="button" class="btn ghost icon sm" @click="chan.data.first_videos.splice(n, 1)" :aria-label="t('Remove')"><svg class="i"><use href="#i-x"/></svg></button></div>
             </template></div>
             <p class="hint"><span x-t>They wait on the channel's idea board: review one and approve it to make the video.</span></p></div>
@@ -3242,6 +3285,7 @@ function app() {
     ghPick: { open:false, q:'', pos:{}, loading:false, current:'' },
     conn: '',
     hooks: { list:[], loading:false, ab:false, topic:'' }, post: { title:'', description:'', hashtags:'', youtube_tags:'' }, postBusy: false, coverText: '', coverBusy: false, sharing: false,
+    fm: { plan:null, key:'', pick:[], relayout:false, busy:false, loading:false, error:'' },
     musicList: [], sfxList: [], playing: '', musicUp: { mood:'', busy:false }, musicGen: { prompt:'', seconds:60, busy:false },
     styleList: [], styleOpen: false, styleQ: '', styleSrc: '', pbList: [], pbOpen: false,
     mus: { key:'', info:null, text:'', volume:0.12, busy:false },
@@ -3326,6 +3370,7 @@ function app() {
     // The steps of a running job and the current one, from the engine's progress scale (see motion.Progress / render).
     liveSteps(p) {
       const v = p?.progress || 0;
+      if (p?.formats_job) return { list: p.formats_job.formats.map(f => this.t('{f} version', {f: this.fmtRatio(f)})), at: p.formats_job.at };
       if (this.isMotion(p)) {
         const list = ['Script', 'Voice-over', 'Scene building', 'Captions & transitions', 'Visual check', 'Render'];
         return { list, at: [32, 40, 72, 83, 88, 101].findIndex(end => v < end) };
@@ -3348,11 +3393,11 @@ function app() {
     // Export follows the version on screen: the one previewed on the left, else the latest.
     expVer() { const f = this.preview || this.latestFile(); return this.versions().find(v => v.file === f) || null; },
     expUrl() { return '/videos/' + (this.expVer()?.file || this.latestFile()); },
-    expName() { const n = this.expVer()?.version || this.cur?.version; return `${(this.post.title || this.projTitle(this.cur) || 'video').replace(/[\\/:*?"<>|]+/g, '').slice(0, 60)} - v${n}.mp4`; },
+    expName() { const v = this.expVer(), n = v?.version || this.cur?.version; return `${(this.post.title || this.projTitle(this.cur) || 'video').replace(/[\\/:*?"<>|]+/g, '').slice(0, 60)} - v${n}${v?.of ? ' ' + this.fmtRatio(v.format).replace(':', 'x') : ''}.mp4`; },
     // Notes the app writes are translated ("Edited (from v2)"); Claude's summaries of an edit stay as written.
     verNote(v) { const m = /v(\d+)/.exec(v.note || ''); return this.t((v.note || '').replace(/v\d+/, 'v{n}'), { n: m?.[1] }); },
     verLabel(v) { return `v${v.version} · ${this.verNote(v)}` + (v.file === this.latestFile() ? ` · ${this.t('latest')}` : '') + ` · ${this.ago(v.at)}`; },
-    layerVer() { const vs = (this.cur?.extra?.versions || []).filter(v => !v.edited); return vs.length ? vs[vs.length - 1].version : null; },
+    layerVer() { if (this.expVer()?.of) return this.expVer().version; const vs = (this.cur?.extra?.versions || []).filter(v => !v.edited && !v.of); return vs.length ? vs[vs.length - 1].version : null; },
     sceneThumb(s) { const c = s.clip; if (!c) return ''; if (c.thumb_url) return c.thumb_url; return c.thumb_local ? `/media/${this.cur.id}/${this.base(c.thumb_local)}` : (c.thumb || ''); },
     projThumb(p) { if (p.video_path && this.isMotion(p)) return '/videos/' + this.base(p.video_path).replace(/\.mp4$/, '.jpg'); const c = p.timeline?.scenes?.[0]?.clip; if (!c) return ''; if (c.thumb_url) return c.thumb_url; return c.thumb_local ? `/media/${p.id}/${this.base(c.thumb_local)}` : (c.thumb || ''); },
     // brand helpers
@@ -3396,9 +3441,12 @@ function app() {
       return [this.post.description.trim() || this.post.title.trim(), tags.join(' ')].filter(Boolean).join('\n\n');
     },
     // Layers are made from the latest version that wasn't flattened by the timeline editor.
-    layersReady() { const l = this.cur?.extra?.layers, vs = (this.cur?.extra?.versions || []).filter(v => !v.edited); return !!(l && vs.length && l.version === vs[vs.length - 1].version); },
+    // A copy in another format has its own layers, on its version.
+    layersReady() { if (this.expVer()?.of) return !!this.expVer().layers; const l = this.cur?.extra?.layers, vs = (this.cur?.extra?.versions || []).filter(v => !v.edited && !v.of); return !!(l && vs.length && l.version === vs[vs.length - 1].version); },
+    layersInfo() { return (this.expVer()?.of ? this.expVer().layers : this.cur?.extra?.layers) || {}; },
     async exportLayers() {
-      const p = await this.run(() => this.api(`/api/projects/${this.cur.id}/layers`, { method:'POST' }), 'Preparing the layers — the download appears here when they are ready');
+      const v = this.expVer(), q = v?.of ? `?format=${v.format}` : '';
+      const p = await this.run(() => this.api(`/api/projects/${this.cur.id}/layers${q}`, { method:'POST' }), 'Preparing the layers — the download appears here when they are ready');
       if (p) { this.cur = { ...this.cur, status:'rendering', progress:2 }; this.loadProjects(); }
     },
     canShareFiles() { try { return !!navigator.canShare && navigator.canShare({ files: [new File([''], 'v.mp4', { type: 'video/mp4' })] }); } catch { return false; } },
@@ -3547,12 +3595,57 @@ function app() {
     },
     async makeCovers() {
       this.coverBusy = true;
-      const cv = await this.run(() => this.api(`/api/projects/${this.cur.id}/covers`, { method:'POST', body:{ text: this.coverText, version: this.expVer()?.version || null } }));
+      const v = this.expVer();
+      const cv = await this.run(() => this.api(`/api/projects/${this.cur.id}/covers`, { method:'POST', body:{ text: this.coverText, version: v?.version || null, format: v?.of ? v.format : null } }));
       this.coverBusy = false;
-      if (cv) this.cur = { ...this.cur, extra: { ...(this.cur.extra || {}), covers: cv } };
+      if (cv) this.setCovers(v, cv);
     },
-    async chooseCover(i) { const cv = await this.run(() => this.api(`/api/projects/${this.cur.id}/covers/${i}`, { method:'PUT' })); if (cv) this.cur = { ...this.cur, extra: { ...(this.cur.extra || {}), covers: cv } }; },
-    curCovers() { const cv = this.cur?.extra?.covers; return cv && cv.version === (this.expVer()?.version || this.cur.version) ? cv : null; },
+    async chooseCover(i) {
+      const v = this.expVer(), q = v?.of ? `?version=${v.version}&format=${v.format}` : '';
+      const cv = await this.run(() => this.api(`/api/projects/${this.cur.id}/covers/${i}${q}`, { method:'PUT' }));
+      if (cv) this.setCovers(v, cv);
+    },
+    // A copy in another format keeps its own covers, on its version.
+    setCovers(v, cv) {
+      if (!v?.of) { this.cur = { ...this.cur, extra: { ...(this.cur.extra || {}), covers: cv } }; return; }
+      const versions = (this.cur.extra?.versions || []).map(x => x.file === v.file ? { ...x, covers: cv } : x);
+      this.cur = { ...this.cur, extra: { ...(this.cur.extra || {}), versions } };
+    },
+    curCovers() { const v = this.expVer(); if (v?.of) return v.covers || null; const cv = this.cur?.extra?.covers; return cv && cv.version === (v?.version || this.cur.version) ? cv : null; },
+    // ------------------------------------------------ other formats (9:16, 16:9, 1:1 copies of a version)
+    fmtRatio(f) { return { shorts:'9:16', tiktok:'9:16', youtube:'16:9', square:'1:1' }[f] || f || ''; },
+    fmtUse(f) { return { shorts:'Shorts, TikTok, Reels', youtube:'YouTube', square:'Feed posts' }[f] || ''; },
+    async fmLoad(pid, n, busy) {
+      const key = `${pid}:${n}:${busy}`;
+      if (this.fm.key === key || busy) { this.fm.key = key; return; }
+      this.fm.key = key; this.fm.loading = true; this.fm.error = '';
+      const plan = await this.api(`/api/projects/${pid}/formats`).catch(e => { this.fm.error = e.message; return null; });
+      if (this.fm.key !== key) return;
+      this.fm.loading = false;
+      if (this.fm.plan?.id !== pid) this.fm.pick = [];
+      this.fm.plan = plan && { ...plan, id: pid };
+      this.fm.pick = this.fm.pick.filter(f => (plan?.formats || []).some(x => x.format === f));
+    },
+    fmNote(f) {
+      if (this.fm.plan?.engine !== 'motion') return this.t('Rendered again at the new size; each clip is reframed around what matters in it. No Claude.');
+      if (!f.relayout.length) return this.t('All {n} scenes fit the new shape without Claude.', {n: f.scenes});
+      return this.t('{k} of {n} scenes don’t read well fitted into this shape (text too small or the frame mostly empty).', {k: f.relayout.length, n: f.scenes});
+    },
+    fmRelayoutCount() {
+      if (this.fm.plan?.engine !== 'motion') return 0;
+      return (this.fm.plan?.formats || []).filter(f => this.fm.pick.includes(f.format)).reduce((a, f) => a + f.relayout.length, 0);
+    },
+    fmTimeNote() { return this.t(this.fm.plan?.engine === 'motion' ? 'A few minutes per format: HyperFrames renders it again.' : 'About a minute per format.'); },
+    fmFileName(f) { return `${(this.post.title || this.projTitle(this.cur) || 'video').replace(/[\\/:*?"<>|]+/g, '').slice(0, 60)} - v${f.version?.version} ${f.label.replace(':', 'x')}.mp4`; },
+    async makeFormats() {
+      const relayout = this.fm.relayout && !!this.status.claude?.ok && this.fmRelayoutCount() > 0;
+      this.fm.busy = true;
+      const p = await this.run(() => this.api(`/api/projects/${this.cur.id}/formats`, { method:'POST', body:{ formats: this.fm.pick, relayout } }),
+        'Making the other formats — they appear under Versions when they are ready');
+      this.fm.busy = false;
+      if (p) { this.fm.pick = []; this.cur = { ...this.cur, status:'queued', progress:0 }; this.loadProjects(); }
+    },
+    fmGo() { this.nav(`/projects/${this.cur.id}/export`); setTimeout(() => document.getElementById('other-formats')?.scrollIntoView({ behavior:'smooth', block:'start' }), 120); },
     async loadMusic() { this.musicList = await this.api('/api/music').catch(() => this.musicList); },
     async loadSfx() { if (!this.sfxList.length) this.sfxList = await this.api('/api/sfx').catch(() => []); },
     playTrack(file, url = null) {
@@ -3642,15 +3735,19 @@ function app() {
       const finished = this.isBusy(this.cur) && !this.isBusy(fresh);
       const gotTimeline = !this.cur.timeline && fresh.timeline;
       const newVersion = fresh.version !== this.cur.version;
+      const formatsJob = this.cur.formats_job || (finished && (fresh.extra?.versions || []).length > (this.cur.extra?.versions || []).length && !newVersion);
       this.cur = fresh;
       if (newVersion && this.route.sub === 'review') this.enterReview();
       if (newVersion && this.route.sub === 'design') { this.dz.pid = null; this.dzOpen(); }
       if (newVersion && this.route.sub === 'edit' && this.ed.data) this.api(`/api/projects/${fresh.id}/edit`).then(d => { this.ed.data.newer = d.newer; }).catch(() => {});
       if (gotTimeline || (finished && !this.dirty)) this.loadTimeline();
       if (finished) {
-        this.preview = null;
+        // A formats job leaves the project's own version as it was: show the newest copy instead.
+        const made = formatsJob ? (fresh.extra?.versions || []).filter(v => v.of).sort((a, b) => b.at - a.at)[0] : null;
+        this.preview = made ? made.file : (fresh.extra?.versions || []).some(v => v.of && v.file === this.preview) ? this.preview : null;
         this.loadProjectUsage();
         if (fresh.error) this.say(fresh.error, true);
+        else if (made) this.say(this.t('The {f} version is ready — it’s under Versions and in Export', {f: this.fmtRatio(made.format)}));
         else if (fresh.status === 'ready') this.say(this.t('Version {v} is ready', {v: fresh.version}));
       }
     },
@@ -4882,7 +4979,7 @@ function app() {
       this.mpClose();
     },
     effortLabel(e) { return this.t({ '':'Model default', low:'Low effort', medium:'Medium effort', high:'High effort', xhigh:'Extra-high effort', max:'Max effort' }[e] ?? e); },
-    kindLabel(k) { return this.t({ script:'Script', ideas:'Ideas', edit:'AI edit', motion:'Claude Motion', 'motion-edit':'Claude Motion edit', 'brand-import':'Brand import', template:'Template', episode:'Template episode', music:'Music', reference:'Reference video', plan:'Idea' }[k] || k); },
+    kindLabel(k) { return this.t({ script:'Script', ideas:'Ideas', edit:'AI edit', motion:'Claude Motion', 'motion-edit':'Claude Motion edit', 'brand-import':'Brand import', template:'Template', episode:'Template episode', music:'Music', reference:'Reference video', plan:'Idea', formats:'Layout for another format' }[k] || k); },
     async loadPlan(refresh = false) {
       this.planLoading = true;
       this.plan = await this.api(`/api/claude/plan-usage${refresh ? '?refresh=true' : ''}`).catch(e => ({ error: e.message }));

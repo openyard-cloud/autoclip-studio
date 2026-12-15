@@ -1,0 +1,28 @@
+<template id="frame-1-template">
+  <div id="root" data-composition-id="frame-1" data-width="1080" data-height="1920" data-start="0" data-duration="3.4">
+    <div class="clip frame-1-bg" data-start="0" data-duration="3.4" data-track-index="0"></div>
+    <div class="frame-1-ring"></div>
+    <h1 class="frame-1-title">Sleep resets your brain</h1>
+    <p class="frame-1-sub">Every night, in four steps</p>
+  </div>
+  <style>
+    #root { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: hidden; font-family: sans-serif; }
+    .frame-1-bg { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, #24345c, #101828 70%); }
+    .frame-1-ring { position: absolute; left: 290px; top: 380px; width: 500px; height: 500px; border-radius: 50%;
+      border: 18px solid #ffd54d; }
+    .frame-1-title { position: absolute; left: 90px; top: 980px; width: 900px; color: #ffffff; font-size: 112px;
+      line-height: 1.1; font-weight: 800; text-align: center; }
+    .frame-1-sub { position: absolute; left: 140px; top: 1290px; width: 800px; color: #c9d3ea; font-size: 52px;
+      text-align: center; }
+  </style>
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      tl.fromTo(".frame-1-ring", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6 }, 0);
+      tl.fromTo(".frame-1-title", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 }, 0.2);
+      tl.fromTo(".frame-1-sub", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 1.2);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["frame-1"] = tl;
+    })();
+  </script>
+</template>

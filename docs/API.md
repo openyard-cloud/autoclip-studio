@@ -66,11 +66,13 @@ The web UI uses this JSON API; you can script it too. Everything runs on the loc
 | POST | `/api/projects/{id}/design/check` | HyperFrames check of the edited video → `{issues, compared}`: only problems not in the version the edits started from |
 | POST | `/api/projects/{id}/design/render` | Render the changes as a new version (HyperFrames, no Claude) |
 | GET | `/api/projects/{id}/design/files/{path}` | The HyperFrames project for the live preview (frames with their texts marked) |
-| POST | `/api/projects/{id}/layers` | Export the latest version as layers (ZIP: scenes, transparent captions, audio stems, SRT, FCPXML) → `extra.layers.file` under `/videos/` |
+| POST | `/api/projects/{id}/layers?format=` | Export the latest version as layers (ZIP: scenes, transparent captions, audio stems, SRT, FCPXML) → `extra.layers.file` under `/videos/`; with `format`, its copy in that format → that version's `layers.file` |
+| GET | `/api/projects/{id}/formats` | The other formats the video can be made in → `{engine, format, base, formats: [{format, label, scenes, relayout: [{n, reasons}], version}]}`. Claude Motion: `relayout` lists the scenes that wouldn't read well fitted into that shape (`small` text, mostly `empty` frame) |
+| POST | `/api/projects/{id}/formats` | Make the video in other formats `{formats: ["shorts"\|"youtube"\|"square"], relayout?}`; each becomes a version `{version, file, format, of}` next to the version it came from (the project's own version is unchanged). `relayout` (Claude Motion): one small Claude call per scene listed in `relayout` |
 | GET | `/api/projects/{id}/activity` | Live steps and latest preview while a video is made |
 | GET | `/api/projects/{id}/usage` | Claude usage of this video |
 | POST, PUT | `/api/projects/{id}/post-copy` | Write (Claude) / save the title, caption, hashtags and keywords |
-| POST, PUT | `/api/projects/{id}/covers`, `/api/projects/{id}/covers/{i}` | Make 3 covers `{text?, version?}` (default: the latest version) / choose one |
+| POST, PUT | `/api/projects/{id}/covers`, `/api/projects/{id}/covers/{i}?version=&format=` | Make 3 covers `{text?, version?, format?}` (default: the latest version; with `format`, that version's copy in another format, kept on it as `covers`) / choose one |
 
 `voice`: an edge-tts voice name, `eleven:<voice_id>`, `none` (no voice-over: captions timed to reading speed, music turned up) or empty for the default.
 

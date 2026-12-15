@@ -689,11 +689,11 @@ async def check(root: Path) -> dict:
         raise RuntimeError(f"The quality check failed: {err.decode(errors='replace')[-400:]}")
 
 
-async def render_edits(pid: str, req: dict, out: Path, report, low: int = 3) -> dict:
-    """Render the project as it is now (direct edits from the Design tab, a template episode) — HyperFrames only,
-    no Claude. Progress runs from `low` to 95."""
+async def render_edits(pid: str, req: dict, out: Path, report, low: int = 3, root: Path | None = None) -> dict:
+    """Render the project as it is now (direct edits from the Design tab, a template episode, another format's copy in
+    `root`) — HyperFrames only, no Claude. Progress runs from `low` to 95."""
     brand = brands.get(req.get("brand_id"))
-    root = project_root(pid)
+    root = root or project_root(pid)
     video = root / "renders" / "video.mp4"
     video.unlink(missing_ok=True)
     video.parent.mkdir(exist_ok=True)
