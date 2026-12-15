@@ -51,7 +51,7 @@
 <header class="nav" id="nav">
   <div class="wrap">
     <a class="logo" href="/"><span class="mark">AC</span><span>Auto<b>Clip</b> Studio</span></a>
-    <nav class="links"><a href="#how">How it works</a><a href="#learn">Learn from a video</a><a href="#series">Templates</a><a href="#features">Features</a><a href="#styles">Styles</a><a href="#export">Export</a><a href="#faq">FAQ</a></nav>
+    <nav class="links"><a href="#made">Showcase</a><a href="#how">How it works</a><a href="#learn">Learn from a video</a><a href="#series">Templates</a><a href="#features">Features</a><a href="#styles">Styles</a><a href="#export">Export</a><a href="#faq">FAQ</a></nav>
     <div class="right">
       <a class="gh" href="https://github.com/openyard-cloud/autoclip-studio" target="_blank" rel="noopener"><svg><use href="#i-gh"/></svg>GitHub<span class="stars" id="stars"></span></a>
       <a class="btn primary sm" href="#install">Get started</a>
@@ -76,11 +76,11 @@
     </div>
 
     <div class="stage">
-      <div class="phone left"><div class="screen"><div class="notch"></div><img src="/styles/pop-zine.webp" alt="" loading="lazy"><div class="tt"><b>@yourbrand</b>Pop Zine style · Claude Motion</div></div></div>
-      <div class="phone main"><div class="screen"><div class="notch"></div>
-        <video src="/media/hero.mp4" poster="/media/hero.jpg" autoplay muted loop playsinline aria-label="A video made with AutoClip Studio"></video>
+      <div class="phone left"><div class="screen"><div class="notch"></div><video src="/media/made/animal-myths.mp4" poster="/media/made/animal-myths.webp" autoplay muted loop playsinline preload="none" aria-hidden="true"></video><div class="tt"><b>@yourbrand</b>Myth vs fact · Pop Zine style</div></div></div>
+      <div class="phone main"><div class="screen demo"><div class="notch"></div>
+        <video src="/media/made/autoclip-demo.mp4" poster="/media/made/autoclip-demo.webp" autoplay muted loop playsinline aria-label="AutoClip Studio's demo, made by AutoClip from its own GitHub repo"></video>
         <div class="tt-rail"><i></i><i></i><i></i></div>
-        <div class="tt"><b>@yourbrand</b>3 reasons to drink more water 💧 #health<br><span class="aigc">AI-generated</span></div></div></div>
+        <div class="tt"><b>@autoclip</b>Made from its own GitHub repo #opensource<br><span class="aigc">AI-generated</span></div></div></div>
       <div class="phone right"><div class="screen"><div class="notch"></div><img src="/styles/synthwave-grid.webp" alt="" loading="lazy"><div class="tt"><b>@yourbrand</b>Synthwave Grid · product launch</div></div></div>
 
       <div class="chip c1"><span class="ic"><svg><use href="#i-spark"/></svg></span><div>Animating scene 3 of 5<small>Claude Motion · Opus</small><div class="bar"><i></i></div></div></div>
@@ -88,8 +88,75 @@
       <div class="chip c3"><span class="ic"><svg><use href="#i-loop"/></svg></span><div>Episode 7 ready<small>from your template · 3 min · no design run</small></div></div>
       <div class="chip c4"><span class="ic"><svg><use href="#i-spark"/></svg></span><div>Format learned from a TikTok<small>6 beats · hook in 2 s · pastel per section</small></div></div>
     </div>
+    <p class="demo-note rv">The video in the phone was made by AutoClip from its own GitHub repo: 29 seconds, one Claude Motion run on Opus 5.5 (19 minutes, 29.2M tokens, almost all cache reads). <a href="#made">Watch it with sound →</a></p>
 
     <div class="built rv"><span class="lbl">Built on</span><span>Claude Agent SDK</span><span>HyperFrames</span><span>GSAP</span><span>ElevenLabs</span><span>FFmpeg</span></div>
+  </div>
+</section>
+
+<section id="made">
+  <div class="wrap">
+    <div class="head rv"><div><div class="eyebrow">Made with AutoClip</div><h2>AutoClip made<br><span class="serif">its own demo.</span></h2></div>
+      <p class="sub">Every video on this page came out of AutoClip, from a sentence and a link. Here is each one with the settings it used and what it took — the time and the Claude tokens from the app's Usage page.</p></div>
+
+    <div class="feature rv">
+      <div class="player"><video src="/media/made/autoclip-demo.mp4" poster="/media/made/autoclip-demo.webp" controls playsinline preload="metadata" aria-label="AutoClip Studio demo, with sound"></video></div>
+      <div>
+        <div class="n">Claude Motion · 9:16 Short · 29 s · version 2</div>
+        <h3>“Turn any GitHub repo into a finished short video.”</h3>
+        <p>We gave AutoClip one sentence and its own GitHub repository. Claude read the README, built a brand kit from it and proposed the idea — title, opening line, five scenes. We changed one line, approved it, and Claude designed, animated and checked every scene. One review round later, this is version 2.</p>
+        <dl class="specs">
+          <div><dt>Source</dt><dd>github.com/openyard-cloud/autoclip-studio</dd></div>
+          <div><dt>Type · style</dt><dd>Any (Claude decides) · Claude picks the look</dd></div>
+          <div><dt>Voice · music</dt><dd>Free edge-tts voice · music Claude composed</dd></div>
+          <div><dt>Model</dt><dd>Opus 5.5, high effort · plan first on</dd></div>
+        </dl>
+        <p class="cost"><b>What it took:</b> one Claude Motion run — 19 minutes and 29.2M tokens on Opus 5.5, of which 27.4M were cache reads and 162K were written by Claude (about $21 at API prices; on a Claude plan it counts toward your usage limits instead). Planning the idea and reading the repo added two small Sonnet calls.</p>
+      </div>
+    </div>
+
+    <div class="made">
+      <figure class="clip rv">
+        <div class="media"><video src="/media/made/review-before-after.mp4" poster="/media/made/review-before-after.webp" muted loop playsinline controls preload="none" data-play aria-label="Before and after one review round"></video></div>
+        <figcaption>
+          <span class="n">Review · 1 round</span>
+          <b>Before and after three comments</b>
+          <span>Three notes pinned to frames of version 1 — a link too small to read, an empty frame while code types, a repo card that came too late. Claude applied the round in one new version and left the rest alone.</span>
+          <div class="facts"><span>3 comments</span><span>Opus 5.5 · high</span><span>3 min 48 s</span><span>5.8M tokens (5.7M cache reads) · ≈ $2.30</span></div>
+          <details><summary>Make it again</summary><ol><li>Open a Claude Motion video → <b>AI &amp; review</b>.</li><li>Click a spot, a moment or drag a range on the filmstrip and type the note.</li><li><b>Apply comments with Claude</b>. Every version is kept.</li></ol></details>
+        </figcaption>
+      </figure>
+      <figure class="clip rv">
+        <div class="media"><video src="/media/made/autoclip-demo-16x9.mp4" poster="/media/made/autoclip-demo-16x9.webp" muted loop playsinline controls preload="none" data-play aria-label="The demo in 16:9"></video></div>
+        <figcaption>
+          <span class="n">Other formats · 16:9 · no Claude</span>
+          <b>The same video for YouTube</b>
+          <span>Version 1 fitted whole into 16:9 — same words, voice, music and timing, rendered again by HyperFrames on this computer. Ticking re-layout would let Claude lay each scene out for the wide frame, one small call per scene.</span>
+          <div class="facts"><span>0 Claude calls</span><span>about 2½ min</span><span>1920×1080</span></div>
+          <details><summary>Make it again</summary><ol><li>Open the video → <b>Other formats</b>.</li><li>Tick <b>16:9</b> (and 1:1 if you want it), leave re-layout off.</li><li><b>Make formats</b>. Each one is a version with its own download, cover and layers.</li></ol></details>
+        </figcaption>
+      </figure>
+      <figure class="clip rv">
+        <div class="media"><video src="/media/made/autoclip-demo-vi.mp4" poster="/media/made/autoclip-demo-vi.webp" muted loop playsinline controls preload="none" data-play aria-label="The demo dubbed into Vietnamese"></video></div>
+        <figcaption>
+          <span class="n">Dub · Tiếng Việt</span>
+          <b>Dubbed into Vietnamese</b>
+          <span>Narration and on-screen texts translated, read by the free Vietnamese voice, captions re-timed to it; music and sound effects kept. Four scenes were held a little longer so no word is cut.</span>
+          <div class="facts"><span>2 Haiku 5.5 calls</span><span>14K tokens · under $0.01</span><span>30.6 s</span></div>
+          <details><summary>Make it again</summary><ol><li>Open the video → <b>Dub</b>.</li><li>Pick the language and a voice (default: the language's free voice).</li><li><b>Dub into …</b>. The dub is a version next to the one it came from.</li></ol></details>
+        </figcaption>
+      </figure>
+      <figure class="clip rv">
+        <div class="media"><video src="/media/made/animal-myths.mp4" poster="/media/made/animal-myths.webp" muted loop playsinline controls preload="none" data-play aria-label="Myth vs fact: 3 animal myths, busted"></video></div>
+        <figcaption>
+          <span class="n">Claude Motion · Myth vs fact · Pop Zine</span>
+          <b>3 animal myths, busted</b>
+          <span>A neutral topic in a picked video type and look: goldfish memory, bulls and red, ostriches and sand — the myth, then the fact. We fixed one line of the idea for accuracy before approving it.</span>
+          <div class="facts"><span>9:16 · 31 s</span><span>Opus 5.5 · high</span><span>21 min 23 s</span><span>31.8M tokens (30.9M cache reads) · ≈ $14</span></div>
+          <details><summary>Make it again</summary><ol><li>Topic: “3 animal myths, busted: goldfish only remember 3 seconds, bulls hate the color red, ostriches bury their heads in the sand.”</li><li>Claude Motion · 9:16 · 30 seconds · video type <b>Myth vs fact</b> · style <b>Pop Zine</b> · no brand kit.</li><li>Keep <b>Plan the idea first</b> on, check the facts, approve. To make a series of it, open the video and choose <b>Save as template</b>.</li></ol></details>
+        </figcaption>
+      </figure>
+    </div>
   </div>
 </section>
 
@@ -307,6 +374,9 @@
   addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
   document.querySelectorAll('.rv').forEach(el => io.observe(el));
+  // showcase clips play muted while on screen (their controls turn the sound on)
+  const vo = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause(); }), { threshold: .4 });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll('video[data-play]').forEach(v => vo.observe(v));
   document.getElementById('copy').onclick = async (ev) => {
     const text = 'git clone https://github.com/openyard-cloud/autoclip-studio\ncd autoclip-studio\n./start.sh';
     try { await navigator.clipboard.writeText(text); ev.target.textContent = 'Copied'; setTimeout(() => ev.target.textContent = 'Copy', 1600); } catch {}

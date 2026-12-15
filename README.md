@@ -14,7 +14,17 @@
   <a href="LICENSE">MIT</a>
 </p>
 
-<p align="center"><a href="https://openyard.cloud/p/autoclip-studio#check"><img alt="OpenYard code check" src="https://openyard.cloud/badge/autoclip-studio.svg"></a></p>
+<p align="center">
+  <a href="https://github.com/openyard-cloud/autoclip-studio/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/openyard-cloud/autoclip-studio?style=flat&logo=github"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/openyard-cloud/autoclip-studio?style=flat"></a>
+  <a href="https://github.com/openyard-cloud/autoclip-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/openyard-cloud/autoclip-studio/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://openyard.cloud/p/autoclip-studio#check"><img alt="OpenYard code check" src="https://openyard.cloud/badge/autoclip-studio.svg"></a>
+</p>
+
+<p align="center">
+  <a href="https://autoclip-connect.thihodev.workers.dev/#made"><img src="website/public/media/made/autoclip-demo-preview.gif" alt="AutoClip Studio's demo, made by AutoClip from its own GitHub repo: turn any GitHub repo into a finished short video" width="288"></a>
+</p>
+<p align="center"><sub>Made by AutoClip from its own GitHub repo — a 29-second Short, one Claude Motion run on Opus 5.5: 19 minutes and 29.2M tokens, almost all of them cache reads (about $21 at API prices).<br><a href="https://autoclip-connect.thihodev.workers.dev/#made">Watch it with sound</a> · <a href="#made-with-autoclip">more videos made with AutoClip</a></sub></p>
 
 **Open-source studio that turns a topic, a website or a GitHub repo into a finished short video — planned with you, then written, voiced, designed and animated by Claude and edited by you. Paste a TikTok or YouTube link and it makes yours in the same format; turn the videos you like into templates for a whole series, made from a sheet of episodes. A web UI for everything.**
 
@@ -67,6 +77,20 @@ Make YouTube Shorts, TikToks, Facebook Reels or 16:9 YouTube videos; approve the
  save as template (or pick one in the gallery) ─► next episodes, one per line or one row of a sheet each: new words, numbers,
  images, voice and captions in the same design (~3 min, no design run; no Claude call when the sheet has the narration) ─► checked ─► ready
 ```
+
+## Made with AutoClip
+
+Every video here was made with AutoClip itself; the time and tokens are from the app's Usage page (Claude Code login on a plan, so no money was charged per token; the dollar figure is what the same tokens cost on the API). Watch them on the [website](https://autoclip-connect.thihodev.workers.dev/#made).
+
+| Video | What it is | Settings | What it took |
+|---|---|---|---|
+| [The demo](website/public/media/made/autoclip-demo.mp4) | Claude Motion, 9:16, 29 s, from this repo | Plan first · any type, Claude's look · free edge-tts voice · composed music | 19 min, 29.2M tokens on Opus 5.5 (27.4M cache reads) ≈ $21 |
+| [Before / after review](website/public/media/made/review-before-after.mp4) | One review round: 3 comments pinned to frames | Opus 5.5, high | 3 min 48 s, 5.8M tokens ≈ $2.30 |
+| [16:9 version](website/public/media/made/autoclip-demo-16x9.mp4) | Other formats, fitted without re-layout | 16:9 | No Claude call, ~2½ min render |
+| [Vietnamese dub](website/public/media/made/autoclip-demo-vi.mp4) | Dub: narration, on-screen texts, captions | Free Vietnamese voice | 2 Haiku 5.5 calls, 14K tokens, under $0.01 |
+| [3 animal myths, busted](website/public/media/made/animal-myths.mp4) | Claude Motion, 9:16, 31 s, video type Myth vs fact | Plan first · style Pop Zine · free edge-tts voice · composed music | 21 min, 31.8M tokens on Opus 5.5 (30.9M cache reads) ≈ $14 |
+
+To make one again, use the same settings in the composer; a Claude Motion video you like becomes a reusable design with **Save as template**.
 
 ## Quick start
 
@@ -312,3 +336,7 @@ AutoClip Studio is one of the free and open-source projects in [OpenYard](https:
 ## License and credits
 
 [MIT](LICENSE). Bundled: [Be Vietnam Pro](app/assets/fonts/OFL.txt) (SIL OFL); [FrameJam](https://github.com/moritzkremb/framejam) styles and playbooks (MIT, `app/assets/*/framejam/LICENSE`), whose review page also inspired AutoClip's; GreenSock's [GSAP skills](https://github.com/greensock/gsap-skills) (MIT, `app/assets/skills/gsap/LICENSE`); the [HyperFrames](https://github.com/heygen-com/hyperframes) 0.8.159 skills Claude Motion uses (Apache-2.0, `app/assets/skills/hyperframes/LICENSE`, source in `upstream.json`); [Tone.js](https://github.com/Tonejs/Tone.js) 15.1.22 (MIT, `app/assets/tone/LICENSE.md`). Used from their own installs: [HyperFrames](https://github.com/heygen-com/hyperframes) (Apache-2.0), the [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python), [edge-tts](https://github.com/rany2/edge-tts), [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense), FFmpeg via [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg).
+
+---
+
+<p align="center"><b>If AutoClip Studio helps you, <a href="https://github.com/openyard-cloud/autoclip-studio/stargazers">star the repo</a> — it helps other people find it.</b></p>
