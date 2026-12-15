@@ -10,8 +10,10 @@ supplies the brief, brand assets, context files and the narration (ElevenLabs
 or edge-tts) through an in-process `voiceover` tool, then post-processes the
 render (brand intro/outro) and keeps every render as a version.
 
-HyperFrames' skill installer writes to the user's global agent folders, so we
-always run it with an app-owned HOME and copy skills into each project.
+The HyperFrames skills the workflow needs are bundled in app/assets/skills/hyperframes
+(from the pinned release; upstream retired them, see `install`). They are copied
+into the app's own folder, never the user's global agent folders, and linked
+into each project.
 """
 import asyncio
 import json
@@ -34,8 +36,10 @@ from .config import DATA_DIR
 log = logging.getLogger("motion")
 
 HF_VERSION = "0.8.159"
-HF_HOME = DATA_DIR / "hyperframes"  # isolated HOME for HyperFrames' skill installer
+HF_HOME = DATA_DIR / "hyperframes"  # the app's own HyperFrames folder (installed skills)
 SKILLS_DIR = HF_HOME / ".claude" / "skills"
+SKILLS_SRC = Path(__file__).parent / "assets" / "skills" / "hyperframes"  # bundled, with upstream.json and LICENSE
+SKILLS = json.loads((SKILLS_SRC / "upstream.json").read_text())["skills"]
 WORKFLOW = "faceless-explainer"
 RESOLUTIONS = {"shorts": "portrait", "tiktok": "portrait", "youtube": "landscape", "square": "square"}
 ASPECTS = {"portrait": "1080x1920", "landscape": "1920x1080", "square": "1080x1080"}
@@ -62,8 +66,21 @@ def _node_version() -> tuple[int, ...] | None:
         return None
 
 
+def missing_skills(base: Path = SKILLS_DIR) -> list[str]:
+    """The workflow's skills that `base` lacks (the installed ones by default, `SKILLS_SRC` for the bundle)."""
+    return [name for name in SKILLS if not (base / name / "SKILL.md").exists()]
+
+
 def _skills_ready() -> bool:
-    return (SKILLS_DIR / WORKFLOW / "SKILL.md").exists() and (SKILLS_DIR / "hyperframes-core" / "SKILL.md").exists()
+    return not missing_skills()
+
+
+class InstallError(RuntimeError):
+    """An install failure the UI can translate: `key` is the English message (and translation key), `vars` fill it."""
+
+    def __init__(self, key: str, **vars):
+        self.key, self.vars = key, {k: str(v) for k, v in vars.items()}
+        super().__init__(key.format(**self.vars))
 
 
 def status() -> dict:
@@ -107,21 +124,50 @@ async def _run(cmd: list[str], cwd: Path, env: dict | None = None, timeout: int 
 _install_lock = asyncio.Lock()
 
 
+def _tail(e: Exception, limit: int = 300) -> str:
+    """The end of a failed command's output, from a line start: what to show the user."""
+    text = str(e).strip()
+    return text if len(text) <= limit else text[-limit:].partition("\n")[2] or text[-limit:]
+
+
 async def install() -> dict:
-    """Download HyperFrames, its agent skills (into the app's own HOME) and Chrome."""
+    """Download HyperFrames and its Chrome, then copy the bundled skills into the app's own folder.
+
+    The skills are not fetched with `hyperframes skills update`: whatever CLI version runs it, that clones HyperFrames'
+    GitHub main, so pinning the CLI never pinned the skills, and main retired `faceless-explainer` and the domain skills
+    it reads (heygen-com/hyperframes#5651), which broke every new install. AutoClip ships them from the pinned release.
+    """
     async with _install_lock:
         st = status()
         if st["code"] in ("node", "ffmpeg"):
             raise RuntimeError(st["detail"])
+        if missing := missing_skills(SKILLS_SRC):
+            raise InstallError("AutoClip is missing the HyperFrames skill “{skill}” (HyperFrames {version}) in its own "
+                               "files. Update AutoClip and try again.", skill=missing[0], version=HF_VERSION)
         HF_HOME.mkdir(parents=True, exist_ok=True)
         npx = shutil.which("npx")
-        # HOME points at the app folder so the installer can't touch ~/.claude, ~/.agents, ~/.cursor...
-        env = _env({"HOME": str(HF_HOME), "npm_config_cache": str(Path.home() / ".npm")})
-        env.pop("HYPERFRAMES_SKIP_SKILLS", None)
-        await _run([npx, "-y", f"hyperframes@{HF_VERSION}", "skills", "update", WORKFLOW], HF_HOME, env)
-        await _run([npx, "-y", f"hyperframes@{HF_VERSION}", "browser", "ensure"], HF_HOME)
-        if not _skills_ready():
-            raise RuntimeError("HyperFrames skills did not install")
+        try:
+            await _run([npx, "-y", f"hyperframes@{HF_VERSION}", "--version"], HF_HOME)
+        except RuntimeError as e:
+            raise InstallError("Could not download HyperFrames {version}: {detail}",
+                               version=HF_VERSION, detail=_tail(e)) from e
+        try:
+            await _run([npx, "-y", f"hyperframes@{HF_VERSION}", "browser", "ensure"], HF_HOME)
+        except RuntimeError as e:
+            raise InstallError("HyperFrames {version} could not download the Chrome it renders with: {detail}",
+                               version=HF_VERSION, detail=_tail(e)) from e
+        # Last, so the engine only reads as ready once the downloads worked. Replaces what an earlier install left.
+        SKILLS_DIR.mkdir(parents=True, exist_ok=True)
+        for name in SKILLS:
+            dest = SKILLS_DIR / name
+            if dest.is_symlink() or dest.is_file():
+                dest.unlink()
+            elif dest.exists():
+                shutil.rmtree(dest)
+            shutil.copytree(SKILLS_SRC / name, dest)
+        if missing := missing_skills():
+            raise InstallError("The HyperFrames skill “{skill}” (HyperFrames {version}) did not install into {path}.",
+                               skill=missing[0], version=HF_VERSION, path=SKILLS_DIR)
         return status()
 
 

@@ -2899,7 +2899,7 @@
       </div>
       <div x-show="conn==='motion'">
             <div class="small muted" x-text="t(motionInfo.detail || '')"></div>
-            <div class="notice err" x-show="motionInfo.install_error" style="margin-top:10px"><div x-text="motionInfo.install_error"></div></div>
+            <div class="notice err" x-show="motionInfo.install_error" style="margin-top:10px"><div x-text="motionInstallError()"></div></div>
             <div class="actions" style="margin-top:10px" x-show="!motionInfo.ok && motionInfo.code==='install'">
               <button class="btn primary" @click="installMotion()" :disabled="motionInfo.installing"><span class="spin" x-show="motionInfo.installing"></span><span x-text="motionInfo.installing ? t('Installing — a few minutes…') : t('Install')"></span></button>
             </div>
@@ -5029,7 +5029,11 @@ function app() {
     async loadMotion() { this.motionInfo = await this.api('/api/motion').catch(() => this.motionInfo); },
     async installMotion() {
       this.motionInfo = await this.api('/api/motion/install', { method:'POST' });
-      const poll = setInterval(async () => { await this.loadMotion(); if (!this.motionInfo.installing) { clearInterval(poll); this.say(this.motionInfo.ok ? 'Claude Motion is ready' : (this.motionInfo.install_error || 'Install failed'), !this.motionInfo.ok); } }, 3000);
+      const poll = setInterval(async () => { await this.loadMotion(); if (!this.motionInfo.installing) { clearInterval(poll); this.say(this.motionInfo.ok ? 'Claude Motion is ready' : (this.motionInstallError() || 'Install failed'), !this.motionInfo.ok); } }, 3000);
+    },
+    motionInstallError() {
+      const e = this.motionInfo.install_error_i18n;
+      return e ? this.t(e.key, e.vars) : this.motionInfo.install_error;
     },
     // ------------------------------------------------ local voice (F5-TTS on this computer)
     async loadLocalVoice() { this.lv = await this.api('/api/localvoice').catch(() => this.lv); },

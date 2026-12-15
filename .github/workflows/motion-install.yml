@@ -1,0 +1,66 @@
+name: Claude Motion install
+
+# The one-click Claude Motion install on a clean machine: the bundled HyperFrames skills match the pinned
+# HyperFrames version, and the pinned CLI and its Chrome still download. Weekly too, because what breaks it
+# (an upstream release, a retired skill, an unpublished package) happens outside this repository.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  motion-install:
+    name: motion install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
+          pip install -r requirements.txt
+      - name: Bundled HyperFrames skills match the pinned version
+        env:
+          DATA_DIR: ${{ runner.temp }}/autoclip-data
+        run: |
+          python - <<'EOF'
+          import json
+          from app import motion
+          src = motion.SKILLS_SRC
+          bundle = json.loads((src / "upstream.json").read_text())
+          assert bundle["version"] == motion.HF_VERSION, f"skills bundle is HyperFrames {bundle['version']}, the app pins {motion.HF_VERSION}"
+          assert motion.WORKFLOW in motion.SKILLS, f"{motion.WORKFLOW} is not in the skills bundle"
+          missing = motion.missing_skills(src)
+          assert not missing, f"bundled HyperFrames {motion.HF_VERSION} skills missing: {missing}"
+          scripts = ["captions.mjs", "assemble-index.mjs", "transitions.mjs"]  # run directly by app/templates.py
+          gone = [s for s in scripts if not (src / motion.WORKFLOW / "scripts" / s).exists()]
+          assert not gone, f"{motion.WORKFLOW} scripts missing: {gone}"
+          assert (src / "LICENSE").exists(), "the HyperFrames license must ship with the bundle"
+          print(len(motion.SKILLS), "HyperFrames", motion.HF_VERSION, "skills bundled")
+          EOF
+      - name: One-click install on a clean data folder
+        env:
+          DATA_DIR: ${{ runner.temp }}/autoclip-data
+        run: |
+          python - <<'EOF'
+          import asyncio
+          from app import motion
+          assert motion.status()["code"] == "install", motion.status()
+          st = asyncio.run(motion.install())
+          assert st["ok"], st
+          assert not motion.missing_skills(), motion.missing_skills()
+          print(st["detail"])
+          EOF
