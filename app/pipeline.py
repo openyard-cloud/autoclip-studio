@@ -600,7 +600,7 @@ _episode_writers = asyncio.Semaphore(2)  # Claude writes two episodes at a time;
 
 
 async def make_episode(pid: str):
-    from . import templates
+    from . import sheets, templates
     p = db.get_project(pid)
     req = p["request"]
     db.update_project(pid, status="queued", progress=1)
@@ -608,12 +608,21 @@ async def make_episode(pid: str):
     t = await templates.wait_ready(req["template_id"])
     brand = brands.get(req.get("brand_id"))
     report = _reporter(pid)
-    async with _episode_writers:
-        db.update_project(pid, status="scripting", progress=5)
-        STAGES[pid] = "Writing the episode"
-        activity.add(pid, f"Claude is writing this episode of “{t['name']}”")
-        ws = db.get_workspace(p["workspace_id"]) if p.get("workspace_id") else None
-        data = await templates.write_episode(t, req["topic"], pid, (ws or {}).get("data", {}).get("notes", "") if ws else "")
+    row = req.get("row")  # a row of the template's sheet of episodes (sheets.py): its texts, images and narrations
+    if row and not sheets.needs_claude(t, row):
+        data = templates.from_row(t, row)
+        activity.add(pid, f"Episode of “{t['name']}” from row {req.get('sheet_row', 0) + 1} of the sheet — "
+                          "every text and narration is in it, so no Claude call")
+    else:
+        async with _episode_writers:
+            db.update_project(pid, status="scripting", progress=5)
+            STAGES[pid] = "Writing the episode"
+            activity.add(pid, f"Claude is writing this episode of “{t['name']}”")
+            ws = db.get_workspace(p["workspace_id"]) if p.get("workspace_id") else None
+            data = await templates.write_episode(t, req["topic"], pid, (ws or {}).get("data", {}).get("notes", "") if ws else "",
+                                                 given=row)
+    if row:
+        data = {**data, "media": row.get("media") or {}, "subject": row.get("subject") or {}}
     title = str(data.get("title") or req["topic"])[:100]
     script = {**(p.get("script") or {}), "title": title,
               "script": " ".join(str(s.get("narration") or "") for s in data.get("scenes", []) if isinstance(s, dict))}
@@ -623,9 +632,10 @@ async def make_episode(pid: str):
     instruction = templates.redraw_instruction(t, data) if req.get("template_mode") == "redraw" else None
     model = effort = None
     db.update_project(pid, status="queued", progress=20)
+    STAGES[pid] = "Waiting for the videos before it"  # renders take turns
     async with _motion_lock:
         db.update_project(pid, status="rendering", progress=22)
-        root = await templates.build(t, pid, data, req, brand, report)
+        root = await templates.build(t, pid, data, req, brand, report, render.project_dir(pid) / "sheet")
         if instruction:
             db.update_project(pid, status="designing")
             activity.add(pid, "Claude is redrawing the scenes that belong to this topic")
@@ -635,7 +645,7 @@ async def make_episode(pid: str):
             tl = await motion.render_edits(pid, req, out, report, low=60)
         report(96, "Checking the video")
         try:
-            found = templates.check_issues(t, await motion.check(root))
+            found = templates.check_issues(t, await motion.check(root), data, root)
         except Exception:
             log.warning("episode check failed for %s", pid, exc_info=True)
             found = None

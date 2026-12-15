@@ -86,12 +86,38 @@ The web UI uses this JSON API; you can script it too. Everything runs on the loc
 |---|---|---|
 | GET | `/api/templates` | Templates, newest first, with their episode counts |
 | POST | `/api/templates` | `{project_id, name?}` — save a Claude Motion video as a template; Claude reads its scenes in the background (`status`: analyzing → checking → ready, or failed) |
-| GET, PATCH, DELETE | `/api/templates/{id}` | The template with its scenes (kind fixed/fill/redraw, text slots) and episodes (`list`) / rename `{name}` / delete (episodes stay) |
+| GET, PATCH, DELETE | `/api/templates/{id}` | The template with its scenes (kind fixed/fill/redraw, text slots), sheet `columns`, `has_video` and episodes (`list`) / rename `{name}` / delete (episodes stay) |
 | POST | `/api/templates/{id}/retry` | Analyze a failed template again |
-| GET | `/api/templates/{id}/preview.mp4`, `/cover.jpg` | The template's video and cover |
+| GET | `/api/templates/{id}/preview.mp4`, `/cover.jpg` | The template's video (404 for an imported template that came with a still only) and cover |
 | POST | `/api/templates/{id}/episodes` | `{episodes: [what each is about], mode: fill\|redraw}` — one new video per line (at most 30), made one after another |
+| GET | `/api/templates/{id}/export` | `?licence=&credit=&url=` → the template as a `.autoclip-template` file (zip: `manifest.json`, `template.json`, `project/…`, `preview.jpg`, `preview.mp4` when ≤ 30 MB) |
+| POST | `/api/templates/import` | Multipart `file` (a `.autoclip-template`, ≤ 300 MB) → the new template, ready (checked: unpacked size ≤ 800 MB, no zip bombs, paths inside the folder, no links, only template file types, scenes matching the project) |
 
-An episode is a normal project whose `request` has `template_id` and `template_mode`; its quality check result is in `extra.quality` (`{issues, version}`).
+An episode is a normal project whose `request` has `template_id` and `template_mode`; its quality check result is in `extra.quality` (`{issues, version}`). An episode from a sheet also has `row` (`{topic, texts: {scene: {slot: text}}, media: {scene: {index: {file, everywhere}}}, narration: {scene: text}, subject: {scene: text}}`) and `sheet_row` (its row, from 0).
+
+### Sheets of episodes
+
+A template's `columns` are `[{name, kind: text|number|image, to, everywhere?}]`; `to` is what the column fills: `topic`, `text:<scene>:<slot>`, `media:<scene>:<index>`, `narration:<scene>` or `subject:<scene>` (Redraw scenes).
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/api/templates/{id}/sheet` | The sheet: `{columns, targets, header, rows, mapping: {column: sheet header}, problems, checks: [per row: [{column, level: error\|warn\|info, message, vars?, fit?}]], claude: [per row: needs a Claude call], images: {cell: stored file}, made: {row: episode}}`. `message` is the English text (and translation key), filled with `vars`; `fit` is a too-long text cut to fit its slot |
+| POST | `/api/templates/{id}/sheet/parse` | Form `text` (pasted cells, tab-separated, or CSV) or multipart `file` (CSV, ≤ 1 MB) → a new sheet (≤ 30 rows, ≤ 40 columns), its columns matched by name |
+| PUT | `/api/templates/{id}/sheet` | `{rows?, mapping?}` — change cells (one per header column) or which sheet column fills a template column |
+| PUT | `/api/templates/{id}/columns` | `{columns}` — rename columns, text or number, an image everywhere it appears (each `to` once at most) |
+| POST | `/api/templates/{id}/sheet/images` | Multipart `files` (PNG, JPEG, WebP, GIF; ≤ 20 MB, ≤ 40 megapixels) → `{added, failed, …sheet}`; an image cell holding a file's name uses it |
+| GET | `/api/templates/{id}/sheet/images/{file}` | A stored image (thumbnails) |
+| POST | `/api/templates/{id}/sheet/check` | The sheet with every row checked, after downloading the images its links point to (http(s) only, never this computer or the local network) |
+| POST | `/api/templates/{id}/sheet/preview` | `{row}` → `{issues, problems, title, player}`: the row placed in a copy of the template and checked with HyperFrames against the template's own check (no voice, no render). Its files: `GET /api/templates/{id}/sheet/preview/files/{path}` |
+| POST | `/api/templates/{id}/sheet/make` | `{rows?: [indexes], mode?, workspace_id?}` — one episode per row (all rows when empty); a row made before is made again as a new version. 400 when a row has an error; Claude must be connected only when a row needs it |
+
+### Gallery
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/api/gallery` | Templates bundled in `examples/templates/`: `{id, name, summary, language, format, duration, scenes, licence, credit, columns, poster, template_id}` (`template_id`: your copy, if any) |
+| GET | `/api/gallery/{id}/poster.jpg` | Its poster |
+| POST | `/api/gallery/{id}/use` | Add a copy to your templates → the template |
 
 ## Reference videos
 

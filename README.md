@@ -15,9 +15,9 @@
 
 <p align="center"><a href="https://openyard.cloud/p/autoclip-studio#check"><img alt="OpenYard code check" src="https://openyard.cloud/badge/autoclip-studio.svg"></a></p>
 
-**Open-source studio that turns a topic, a website or a GitHub repo into a finished short video — planned with you, then written, voiced, designed and animated by Claude and edited by you. Paste a TikTok or YouTube link and it makes yours in the same format; turn the videos you like into templates for a whole series. A web UI for everything.**
+**Open-source studio that turns a topic, a website or a GitHub repo into a finished short video — planned with you, then written, voiced, designed and animated by Claude and edited by you. Paste a TikTok or YouTube link and it makes yours in the same format; turn the videos you like into templates for a whole series, made from a sheet of episodes. A web UI for everything.**
 
-Make YouTube Shorts, TikToks, Facebook Reels or 16:9 YouTube videos; approve the idea — title, hook and scene list — before anything is made; learn the format of a video you like from its link; review them frame by frame; let Claude apply your comments; change any text, image, caption, font or color yourself, checked for layout and readability before each render; save a video as a template and make the next episodes from a list, in minutes and without designing again; make the same video in the other formats (9:16, 16:9, 1:1) without making it again; dub it into another language — voice, captions and on-screen texts — without remaking the picture; export the video — or its layers for CapCut, Premiere and DaVinci — with a caption, hashtags and a cover. It runs on your own computer and uses your own Claude account (subscription or API key). No `.env`, no Docker: every connection is made from the UI.
+Make YouTube Shorts, TikToks, Facebook Reels or 16:9 YouTube videos; approve the idea — title, hook and scene list — before anything is made; learn the format of a video you like from its link; review them frame by frame; let Claude apply your comments; change any text, image, caption, font or color yourself, checked for layout and readability before each render; save a video as a template — or start from one in the gallery — and make the next episodes from a list or a sheet (a row per episode, a column per text, number and image), in minutes and without designing again; share a template as a file; make the same video in the other formats (9:16, 16:9, 1:1) without making it again; dub it into another language — voice, captions and on-screen texts — without remaking the picture; export the video — or its layers for CapCut, Premiere and DaVinci — with a caption, hashtags and a cover. It runs on your own computer and uses your own Claude account (subscription or API key). No `.env`, no Docker: every connection is made from the UI.
 
 <p align="center">
   <img src="website/public/shots/composer.webp" alt="Describe the video: topic, engine, format, video type, style and sound" width="49%">
@@ -28,6 +28,10 @@ Make YouTube Shorts, TikToks, Facebook Reels or 16:9 YouTube videos; approve the
   <img src="website/public/shots/templates.webp" alt="A template: what changes in each episode, new episodes typed one per line" width="49%">
 </p>
 <p align="center">
+  <img src="website/public/shots/sheet.webp" alt="A sheet of episodes: one row per planet, its texts, numbers and picture matched to the template's columns" width="49%">
+  <img src="website/public/shots/gallery.webp" alt="The template gallery: Planet facts, with its columns and a Use this template button" width="49%">
+</p>
+<p align="center">
   <img src="website/public/shots/plan.webp" alt="The idea to approve: title, what it's about, opening line and scenes, all editable" width="49%">
   <img src="website/public/shots/reference.webp" alt="Learned from a video: the format Claude wrote down from a TikTok, beat by beat" width="49%">
 </p>
@@ -35,7 +39,7 @@ Make YouTube Shorts, TikToks, Facebook Reels or 16:9 YouTube videos; approve the
   <img src="website/public/shots/formats.webp" alt="Other formats: the same video made in 16:9 and 1:1 as versions, each with its own download" width="98%">
   <img src="website/public/shots/dub.webp" alt="Dub: a Vietnamese video dubbed into English and Thai as versions, with the language, the voice and the caption written in English" width="98%">
 </p>
-<p align="center"><sub>Describe it · approve the idea · review it frame by frame · change it yourself · make the series · get every format · dub it — see the <a href="https://autoclip-connect.thihodev.workers.dev">website</a> for a tour.</sub></p>
+<p align="center"><sub>Describe it · approve the idea · review it frame by frame · change it yourself · make the series from a sheet · get every format · dub it — see the <a href="https://autoclip-connect.thihodev.workers.dev">website</a> for a tour.</sub></p>
 
 ```
  topic · website · GitHub repo · your files · a video you like (TikTok/YouTube link or file)
@@ -59,7 +63,8 @@ Make YouTube Shorts, TikToks, Facebook Reels or 16:9 YouTube videos; approve the
  design (Motion, live: texts · images · captions · fonts · colors · pauses, quality check) · timeline editor ─► other formats: 9:16 · 16:9 · 1:1 · dubs in other languages ─► export: MP4 · layers (CapCut, Premiere, DaVinci) · caption · cover
         │
         ▼
- save as template ─► next episodes, one per line: new words, voice and captions in the same design (~3 min, no design run) ─► checked ─► ready
+ save as template (or pick one in the gallery) ─► next episodes, one per line or one row of a sheet each: new words, numbers,
+ images, voice and captions in the same design (~3 min, no design run; no Claude call when the sheet has the narration) ─► checked ─► ready
 ```
 
 ## Quick start
@@ -214,6 +219,24 @@ A **project** can have a series template (Project settings → Series template, 
 
 Episodes are ordinary videos: edit them in the Design tab, ask Claude for changes, export them, or save one as a new template.
 
+### A sheet of episodes
+
+For series made of data — a top 10, price comparisons, fixtures, one planet a day — switch **New episodes** to **Sheet**. A template has named **columns**, one for each part that changes: every on-screen text of its Fill in scenes (a text or a **number**), every image that changes, each scene's narration, the subject of a Redraw scene, and **Topic** (what the episode is about, also its title). Rename them to match your own header row (**Rename**), or download an **empty sheet** with them as its header.
+
+- **Paste** cells from Google Sheets or Excel (tab-separated, cells with line breaks and quotes included) or **upload a CSV** (comma or semicolon, UTF-8 with or without a BOM). The first row names the columns; they are matched to the template's by name, ignoring accents, case and spaces (*Tên món* = *ten mon*), and you can change any match. A text or narration column your sheet leaves out is written by Claude, and an image left out stays as in the template, so a single column with no matching name is a plain list of topics — the one-line-per-episode list is a sheet with one column.
+- **Image cells** take a link (downloaded into the data folder: PNG, JPEG, WebP or GIF, at most 20 MB and 40 megapixels; links to this computer or the local network are refused) or the name of an image you add with **Add images**. An image column can replace the picture everywhere it appears in the template. The picture fills its place (*cover*).
+- **Every row is checked** before anything is made: an empty cell in a text column, a number that isn't one, a text longer than its slot (flagged with **Fit**, which puts in the text cut to fit), a narration much longer or shorter than the scene, an image too small for its place (it would look soft) or one that can't be used. Errors stop the batch; warnings don't.
+- **Preview row 1** (or any row) puts its texts and images into a copy of the template and runs the HyperFrames layout and readability check, against the template's own check — in about a minute, without recording a voice or rendering — and plays it in the preview player.
+- **Make N videos**: one episode per row, through the same pipeline as above, with progress on each row. A row made before can be **made again** (a new version of the same video, with the cells as they are now).
+
+**Claude usage:** a row whose texts and narrations are all in the sheet needs **no Claude call** — its texts, images and narration go straight into the episode. A row with a narration or a text left out gets the same one small call as a typed episode (one more only when its first answer doesn't fit), told to keep what the sheet gives word for word. Redraw for each topic still runs Claude Motion for those scenes.
+
+### Share a template, or start from the gallery
+
+**Export** on a template saves a `.autoclip-template` file: a zip with a manifest (format version, AutoClip version, licence, credit, link), the template (scenes, slots, sheet columns and its quality check), its HyperFrames project (frames, the voice of its fixed scenes, images, fonts) and a preview. Your brand kit, music library, videos, the first video's brief and its context files are left out. **Templates → Import** opens one, with no Claude call. Imports are checked first: size limits (also while unpacking, so a zip bomb is stopped), paths that must stay inside the folder it unpacks into, no links, only the file types a template uses, and a template that must match its project. A template is HTML and JavaScript that HyperFrames runs in its own Chrome, so import files from people you trust.
+
+**Templates → Gallery** lists the templates bundled in [`examples/templates/`](examples/templates) — each a `.autoclip-template` with a small poster — and **Use this template** adds a copy to yours. The first one, *Planet facts*, was built without Claude from a hand-written HyperFrames project; [`examples/planets.csv`](examples/planets.csv) and the pictures in [`examples/planets/`](examples/planets) make five episodes of it with no Claude call. To share yours, export it and open a pull request that adds the file and a poster (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+
 ## Brand kits
 
 A brand kit is a design system for videos: description, voice and tone, audience, call to action, knowledge files, colors, caption style, font, logo, intro/outro, music and a b-roll library. Claude follows it when writing and designing; the renderer applies its assets.
@@ -247,13 +270,14 @@ Everything lives in `data/` (`autoclip.db` for settings and projects, renders, b
 | `app/render.py` · `app/tts.py` · `app/audio.py` · `app/compose.py` · `app/covers.py` | Quick engine (ffmpeg) · voices · music and sound effects · music Claude composes (Tone.js, rendered offline) · cover images |
 | `app/brands.py` · `app/styles.py` · `app/playbooks.py` | Brand kits and imports · visual styles · video types |
 | `app/design.py` · `app/editor.py` · `app/layers.py` | Direct edits to Claude Motion projects · the timeline editor's export · layers for other editors |
-| `app/templates.py` | Templates: a Claude Motion video as a series format, and its episodes |
+| `app/templates.py` · `app/sheets.py` · `app/template_files.py` | Templates: a Claude Motion video as a series format, and its episodes · sheets of episodes (columns, checks, images) · `.autoclip-template` files and the gallery |
 | `app/formats.py` | Other formats: a video at 9:16, 16:9 or 1:1 (Quick reframing, Claude Motion fitting and re-layout) |
 | `app/dub.py` | Dubs: a video in another language (the translation, fitting the new voice into the scenes, captions, texts and fonts) |
 | `tests/` | The test suite (pytest; no network, no Claude): `pip install -r requirements-dev.txt && python -m pytest` |
 | `static/index.html` · `static/locales/` | The whole UI (Alpine.js) · translations |
 | `website/` | The [website](https://autoclip-connect.thihodev.workers.dev): static files on Cloudflare Workers |
 | `app/assets/` | Bundled font, FrameJam styles and playbooks, GSAP and HyperFrames skills (with their licenses), AutoClip playbooks |
+| `examples/` | A brand kit file, the template gallery (`templates/`) and a sheet of episodes with its pictures |
 
 ## Contributing
 
@@ -262,7 +286,6 @@ Contributions are welcome — through pull requests; `main` is protected. Read [
 ## Roadmap ideas
 
 - More voices: [Kokoro](https://github.com/hexgrad/kokoro), [F5-TTS](https://github.com/SWivid/F5-TTS) voices beyond Vietnamese (voice cloning for dubs).
-- Templates with per-episode images and data columns (a spreadsheet of episodes), and a template gallery to share.
 - Retention-aware edits: read a TikTok retention graph and fix the scene where viewers swipe away.
 - AI-generated shots (ComfyUI + Wan / LTX-Video); clipping long videos into shorts.
 - Docker image; resuming jobs after a restart.
