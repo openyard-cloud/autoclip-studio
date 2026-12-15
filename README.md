@@ -67,7 +67,7 @@ git clone https://github.com/openyard-cloud/autoclip-studio.git && cd autoclip-s
 
 The first run creates `.venv`, installs dependencies (with [uv](https://github.com/astral-sh/uv) when available, otherwise pip) and opens http://localhost:8000. After `git pull`, run `./start.sh` again — it reinstalls only when `requirements.txt` changed. Use `./start.sh --no-browser` on a server.
 
-**Requirements:** Python 3.11+. For the Claude Motion engine also Node.js 22+ and FFmpeg (installed from the UI in one click: HyperFrames, its skills and Chrome).
+**Requirements:** Python 3.11+. For the Claude Motion engine also Node.js 22+ and FFmpeg (installed from the UI in one click: HyperFrames, its Chrome and the HyperFrames skills AutoClip bundles).
 
 Then open **Connections** and connect Claude — the only required step.
 
@@ -113,7 +113,7 @@ The composer remembers its choices for the next video.
 
 Claude Motion is token-heavy. Quality comes first — the orchestrator and the scene designers run on Opus at high effort by default (both configurable in Connections → Claude, e.g. Sonnet designers to spend about half) — and it is built not to waste: it never idles waiting for sub-agents, keeps its context small and only gets the tools it needs. The usage page shows what each video used.
 
-HyperFrames' skill installer normally writes into your global agent folders (`~/.claude/skills`, …). AutoClip never lets it: skills are installed into `data/hyperframes/` with an app-owned `HOME`, and the agent runs with a command allow/deny policy, file writes limited to its project folder and no web access.
+The HyperFrames skills the agent works with (`faceless-explainer` and the skills it reads) come with AutoClip, from the HyperFrames release it pins (0.8.159): HyperFrames has since retired them ([heygen-com/hyperframes#5651](https://github.com/heygen-com/hyperframes/pull/5651)), and its own skill installer always fetches the newest ones. The install copies them into `data/hyperframes/`, never into your global agent folders (`~/.claude/skills`, …), and the agent runs with a command allow/deny policy, file writes limited to its project folder and no web access.
 
 ## Review and edit
 
@@ -229,7 +229,7 @@ Everything lives in `data/` (`autoclip.db` for settings and projects, renders, b
 | `app/templates.py` | Templates: a Claude Motion video as a series format, and its episodes |
 | `static/index.html` · `static/locales/` | The whole UI (Alpine.js) · translations |
 | `website/` | The [website](https://autoclip-connect.thihodev.workers.dev): static files on Cloudflare Workers |
-| `app/assets/` | Bundled font, FrameJam styles and playbooks, GSAP skills (with their licenses), AutoClip playbooks |
+| `app/assets/` | Bundled font, FrameJam styles and playbooks, GSAP and HyperFrames skills (with their licenses), AutoClip playbooks |
 
 ## Contributing
 
@@ -250,4 +250,4 @@ AutoClip Studio is one of the free and open-source projects in [OpenYard](https:
 
 ## License and credits
 
-[MIT](LICENSE). Bundled: [Be Vietnam Pro](app/assets/fonts/OFL.txt) (SIL OFL); [FrameJam](https://github.com/moritzkremb/framejam) styles and playbooks (MIT, `app/assets/*/framejam/LICENSE`), whose review page also inspired AutoClip's; GreenSock's [GSAP skills](https://github.com/greensock/gsap-skills) (MIT, `app/assets/skills/gsap/LICENSE`); [Tone.js](https://github.com/Tonejs/Tone.js) 15.1.22 (MIT, `app/assets/tone/LICENSE.md`). Used from their own installs: [HyperFrames](https://github.com/heygen-com/hyperframes) (Apache-2.0), the [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python), [edge-tts](https://github.com/rany2/edge-tts), [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense), FFmpeg via [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg).
+[MIT](LICENSE). Bundled: [Be Vietnam Pro](app/assets/fonts/OFL.txt) (SIL OFL); [FrameJam](https://github.com/moritzkremb/framejam) styles and playbooks (MIT, `app/assets/*/framejam/LICENSE`), whose review page also inspired AutoClip's; GreenSock's [GSAP skills](https://github.com/greensock/gsap-skills) (MIT, `app/assets/skills/gsap/LICENSE`); the [HyperFrames](https://github.com/heygen-com/hyperframes) 0.8.159 skills Claude Motion uses (Apache-2.0, `app/assets/skills/hyperframes/LICENSE`, source in `upstream.json`); [Tone.js](https://github.com/Tonejs/Tone.js) 15.1.22 (MIT, `app/assets/tone/LICENSE.md`). Used from their own installs: [HyperFrames](https://github.com/heygen-com/hyperframes) (Apache-2.0), the [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python), [edge-tts](https://github.com/rany2/edge-tts), [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense), FFmpeg via [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg).

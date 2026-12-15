@@ -1,0 +1,20 @@
+{
+  "repo": "https://github.com/heygen-com/hyperframes",
+  "version": "0.8.159",
+  "commit": "f35b05fba0e8562b44a1edcf46ac2c1b79c1bca7",
+  "license": "Apache-2.0",
+  "skills": [
+    "faceless-explainer",
+    "hyperframes",
+    "hyperframes-animation",
+    "hyperframes-audio",
+    "hyperframes-cli",
+    "hyperframes-core",
+    "hyperframes-creative",
+    "hyperframes-keyframes",
+    "hyperframes-registry",
+    "hyperframes-studio",
+    "media-use"
+  ],
+  "note": "skills/<name> from the v0.8.159 release commit, unchanged; test files (*.test.*) left out. HyperFrames retired these skills in heygen-com/hyperframes#5651."
+}

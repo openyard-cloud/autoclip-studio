@@ -1987,13 +1987,13 @@ def project_usage(pid: str):
 
 # ------------------------------------------------------------------ Claude Motion engine
 
-_install = {"running": False, "error": None}
+_install = {"running": False, "error": None, "error_i18n": None}
 
 
 @app.get("/api/motion")
 def motion_status():
     return {**motion.status(), "installing": _install["running"], "install_error": _install["error"],
-            "default_engine": pipeline.default_engine()}
+            "install_error_i18n": _install["error_i18n"], "default_engine": pipeline.default_engine()}
 
 
 
@@ -2004,12 +2004,14 @@ async def motion_install():
         return motion_status()
 
     async def run():
-        _install.update(running=True, error=None)
+        _install.update(running=True, error=None, error_i18n=None)
         try:
             await motion.install()
         except Exception as e:
             logging.exception("motion install failed")
             _install["error"] = str(e)[:500]
+            if isinstance(e, motion.InstallError):
+                _install["error_i18n"] = {"key": e.key, "vars": e.vars}
         finally:
             _install["running"] = False
 
