@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: "22"
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements-dev.txt
       - name: Python compiles and the app imports
         env:
           DATA_DIR: ${{ runner.temp }}/autoclip-data
@@ -41,3 +41,5 @@ jobs:
         run: |
           python -c "from app import styles, playbooks; s=styles.list_all(); p=playbooks.list_all(); assert len(s)>=30 and len(p)>=11, (len(s), len(p)); print(len(s), 'styles,', len(p), 'playbooks')"
           python -c "from app import gsap; assert all((gsap.SKILLS_SRC / n / 'SKILL.md').exists() for n in gsap.SKILLS); print(len(gsap.SKILLS), 'GSAP skills')"
+      - name: Tests
+        run: python -m pytest -q

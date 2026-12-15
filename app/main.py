@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 import edge_tts
 
-from . import activity, audio, brands, channels, claude, compose, context, covers, db, design, editor, leftovers, localvoice, playbooks, styles, motion, pipeline, references, render, settings, templates, tts, usage
+from . import activity, audio, brands, channels, claude, compose, context, covers, db, design, editor, formats, leftovers, localvoice, playbooks, styles, motion, pipeline, references, render, settings, templates, tts, usage
 from .config import DATA_DIR, ROOT, VIDEOS_DIR
 
 logging.basicConfig(level=logging.INFO)
@@ -275,7 +275,7 @@ async def _edit_state(p: dict) -> dict:
     dur = await render.media_duration(path)
     w, h = await render._ffmpeg_probe_size(path)
     saved = pipeline._extra(p).get("edit")
-    newer = [v for v in pipeline._extra(p)["versions"] if v["version"] > base["version"] and not v.get("edited")]
+    newer = [v for v in pipeline._extra(p)["versions"] if v["version"] > base["version"] and pipeline.own(v)]
     brand = brands.get((p.get("timeline") or {}).get("brand_id"))
     font = {"family": brand["font"]["family"], "url": f"/brand-media/{brand['id']}/{brand['font']['file']}"} \
         if brand and brand.get("font") else {"family": render.FONT_NAME, "url": "/app-fonts/" + render.FONT_PATH.name}
@@ -330,22 +330,65 @@ async def export_edit(pid: str):
 
 
 @app.post("/api/projects/{pid}/layers")
-async def export_layers(pid: str):
-    """Export the video as separate layers (scenes, transparent captions, audio stems, SRT, FCPXML) in a ZIP."""
+async def export_layers(pid: str, format: str | None = None):
+    """Export the video as separate layers (scenes, transparent captions, audio stems, SRT, FCPXML) in a ZIP; with
+    `format`, its copy in that format."""
+    p = _project(pid)
+    if p["status"] in BUSY:
+        raise HTTPException(409, "This video is busy")
+    if format:
+        if format not in formats.SIZES or not pipeline._variant(p, format):
+            raise HTTPException(404, "Make the video in that format first")
+        if pipeline.is_motion(p) and not (pipeline.formats_root(pid, format) / "index.html").exists():
+            raise HTTPException(409, "Make that format again first — its project is no longer on this computer")
+    elif not pipeline.layers_base(p):
+        raise HTTPException(400, "Render the video first")
+    elif pipeline.is_motion(p) and design.dirty(motion.project_root(pid)):
+        raise HTTPException(409, "Render or discard your Design changes first — layers are made from the rendered video")
+
+    async def job():
+        try:
+            await pipeline.export_layers(pid, format)
+        except Exception as e:
+            pipeline._fail(pid, e, status="ready")
+    pipeline.spawn(pid, job())
+    return db.get_project(pid)
+
+
+# ------------------------------------------------------------------ other formats: 9:16, 16:9 and 1:1 versions
+
+class FormatsIn(BaseModel):
+    formats: list[str] = Field(min_length=1, max_length=3)
+    relayout: bool = False  # Claude Motion: one small Claude call per scene that doesn't read well fitted
+
+
+@app.get("/api/projects/{pid}/formats")
+def formats_plan(pid: str):
+    """The formats this video can also be made in, and for Claude Motion which scenes would need Claude."""
+    p = _project(pid)
+    if not pipeline.layers_base(p):
+        raise HTTPException(400, "Render the video first")
+    return pipeline.formats_plan(p)
+
+
+@app.post("/api/projects/{pid}/formats")
+async def make_formats(pid: str, body: FormatsIn):
+    """Make the video in other formats (each a version of the project), without making it again."""
     p = _project(pid)
     if p["status"] in BUSY:
         raise HTTPException(409, "This video is busy")
     if not pipeline.layers_base(p):
         raise HTTPException(400, "Render the video first")
-    if pipeline.is_motion(p) and design.dirty(motion.project_root(pid)):
-        raise HTTPException(409, "Render or discard your Design changes first — layers are made from the rendered video")
-
-    async def job():
-        try:
-            await pipeline.export_layers(pid)
-        except Exception as e:
-            pipeline._fail(pid, e, status="ready")
-    pipeline.spawn(pid, job())
+    wanted = [f for f in body.formats if f in formats.others(pipeline.main_format(p))]
+    if not wanted:
+        raise HTTPException(400, "Pick a format this video isn't in yet")
+    if pipeline.is_motion(p):
+        if design.dirty(motion.project_root(pid)):
+            raise HTTPException(409, "Render or discard your Design changes first — formats are made from the rendered video")
+        if body.relayout:
+            _require_setup()
+    db.update_project(pid, status="queued", progress=0, error=None)
+    pipeline.spawn(pid, pipeline.make_formats(pid, wanted, body.relayout))
     return db.get_project(pid)
 
 
@@ -971,6 +1014,7 @@ async def ideas(body: IdeasIn):
 
 def _with_stage(p: dict) -> dict:
     p["stage"] = pipeline.STAGES.get(p["id"])
+    p["formats_job"] = pipeline.FORMAT_JOBS.get(p["id"])
     return p
 
 
@@ -1110,12 +1154,22 @@ def save_post_copy(pid: str, body: PostCopyIn):
 class CoversIn(BaseModel):
     text: str = Field("", max_length=80)
     version: int | None = None  # default: the latest
+    format: str | None = None  # that version's copy in another format (it keeps its own covers)
+
+
+def _cover_version(p: dict, version: int | None, fmt: str | None) -> dict | None:
+    if not version:
+        return None
+    return next((v for v in pipeline._extra(p)["versions"]
+                 if v["version"] == version and (v.get("format") == fmt if fmt else not v.get("of"))), None)
 
 
 @app.post("/api/projects/{pid}/covers")
 async def make_covers(pid: str, body: CoversIn):
     p = _project(pid)
-    v = next((v for v in pipeline._extra(p)["versions"] if v["version"] == body.version), None) if body.version else None
+    v = _cover_version(p, body.version, body.format)
+    if body.format and not v:
+        raise HTTPException(404, "Make the video in that format first")
     video = VIDEOS_DIR / v["file"] if v else Path(p.get("video_path") or "")
     if not p.get("video_path") or not video.is_file():
         raise HTTPException(400, "Render the video first")
@@ -1127,16 +1181,23 @@ async def make_covers(pid: str, body: CoversIn):
     except Exception as e:
         raise HTTPException(500, f"Could not make covers: {str(e)[:300]}")
     extra = pipeline._extra(p)
-    extra["covers"] = {"version": v["version"] if v else p.get("version"), "text": text, "items": items, "chosen": 0, "at": int(time.time())}
+    cv = {"version": v["version"] if v else p.get("version"), "text": text, "items": items, "chosen": 0, "at": int(time.time())}
+    if body.format:
+        next(x for x in extra["versions"] if x["file"] == v["file"])["covers"] = cv
+    else:
+        extra["covers"] = cv
     db.update_project(pid, extra=extra)
-    return extra["covers"]
+    return cv
 
 
 @app.put("/api/projects/{pid}/covers/{index}")
-def choose_cover(pid: str, index: int):
+def choose_cover(pid: str, index: int, version: int | None = None, format: str | None = None):
     p = _project(pid)
     extra = pipeline._extra(p)
-    cv = extra.get("covers") or {}
+    v = _cover_version(p, version, format) if format else None
+    if format and not v:
+        raise HTTPException(404)
+    cv = (next(x for x in extra["versions"] if x["file"] == v["file"]).get("covers") if v else extra.get("covers")) or {}
     if not 0 <= index < len(cv.get("items") or []):
         raise HTTPException(404)
     cv["chosen"] = index

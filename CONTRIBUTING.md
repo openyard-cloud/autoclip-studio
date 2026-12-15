@@ -30,7 +30,10 @@ Before opening a pull request, run the same checks as CI:
 .venv/bin/python -m compileall -q app && .venv/bin/python -c "import app.main"
 node -e "const s=require('fs').readFileSync('static/index.html','utf8');for(const m of s.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(m[1])"
 python3 -c "import json;json.load(open('static/locales/vi.json'))"
+.venv/bin/python -m pip install -r requirements-dev.txt && .venv/bin/python -m pytest   # the test suite: no network, no Claude
 ```
+
+Tests live in `tests/` (pytest, the one development dependency, in `requirements-dev.txt` — the app itself doesn't need it). They run against a throwaway data folder and replace Claude, HyperFrames and the network with fakes; add tests for the pure logic you change.
 
 Then try your change in the browser (both light and dark themes, English and Vietnamese, and a narrow window for layout changes). Changes that run Claude or render videos should be tested end to end with your own account; say in the PR what you ran.
 

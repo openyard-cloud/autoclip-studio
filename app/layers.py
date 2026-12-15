@@ -268,9 +268,9 @@ def motion_audio(root: Path) -> dict:
     return out
 
 
-async def _motion(p: dict, work: Path, report) -> dict:
+async def _motion(p: dict, work: Path, report, root: Path | None = None) -> dict:
     from . import motion
-    root = motion.project_root(p["id"])
+    root = root or motion.project_root(p["id"])
     index = (root / "index.html").read_text(encoding="utf-8")
     els = [(m.group(0), m.group(1), _attrs(m.group(2))) for m in _EL.finditer(index)]
     frames = [(raw, a) for raw, tag, a in els if tag == "div" and "frames/" in a.get("data-composition-src", "")]
@@ -318,13 +318,13 @@ async def _motion(p: dict, work: Path, report) -> dict:
 
 # ------------------------------------------------------------------ export
 
-async def export(p: dict, base: dict, report) -> Path:
-    """→ VIDEOS_DIR/<pid>_v<N>_layers.zip for the base version."""
+async def export(p: dict, base: dict, report, root: Path | None = None, suffix: str = "") -> Path:
+    """→ VIDEOS_DIR/<pid>_v<N>_layers.zip for the base version (`root`, `suffix`: a copy of it in another format)."""
     from . import pipeline
     work = render.project_dir(p["id"]) / "layers"
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
-    info = await (_motion(p, work, report) if pipeline.is_motion(p) else _quick(p, work, report))
+    info = await (_motion(p, work, report, root) if pipeline.is_motion(p) else _quick(p, work, report))
     total, size = info["total"], info["size"]
     overlays = [{"file": "captions.mov", "start": 0, "duration": total, "media": total}] if (work / "captions.mov").exists() else []
     stems = [{"file": f, "start": 0, "duration": total, "media": total} for f in ("voice.wav", "music.wav", "sfx.wav") if (work / f).exists()]
@@ -332,7 +332,7 @@ async def export(p: dict, base: dict, report) -> Path:
     (work / "timeline.fcpxml").write_text(fcpxml(title, size, total, info["scenes"], overlays, stems), encoding="utf-8")
     (work / "README.txt").write_text(README.format(title=title, version=base["version"], extra=info["extra"],
                                                    logo=" and the logo" if info["logo"] else ""), encoding="utf-8")
-    out = VIDEOS_DIR / f"{p['id']}_v{base['version']}_layers.zip"
+    out = VIDEOS_DIR / f"{p['id']}_v{base['version']}{suffix}_layers.zip"
     folder = (re.sub(r"[^\w\- ]+", "", title).strip()[:40] or "autoclip") + " - layers"
     report(96, "Packing the ZIP")
     with zipfile.ZipFile(out.with_suffix(".tmp"), "w", zipfile.ZIP_STORED) as z:  # media is already compressed

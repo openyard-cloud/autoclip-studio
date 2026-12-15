@@ -23,7 +23,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first; everything there applies. These r
 
 ## Before opening the pull request
 
-- `.venv/bin/python -c "import app.main"` passes, `static/index.html`'s scripts parse, `static/locales/*.json` are valid JSON (CI runs these).
+- `.venv/bin/python -c "import app.main"` passes, `static/index.html`'s scripts parse, `static/locales/*.json` are valid JSON and `.venv/bin/python -m pytest` passes (CI runs these; pytest comes from `requirements-dev.txt`). Tests never call Claude or the network.
 - Test with an isolated data folder (`DATA_DIR=/tmp/autoclip-dev PORT=8765 ./start.sh --no-browser`), never the user's real `data/`.
 - Check UI changes in the browser (light/dark, English/Vietnamese, narrow window) and include screenshots in the PR.
 - Update `README.md` / `docs/API.md` when behavior or endpoints change.
