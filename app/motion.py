@@ -272,6 +272,16 @@ VERTICAL_RULES = [
 ]
 
 
+def link_skills(root: Path):
+    """Link the app's installed HyperFrames skills into a project's .claude/skills, where the agent finds them."""
+    skills = root / ".claude" / "skills"
+    skills.mkdir(parents=True, exist_ok=True)
+    for src in (SKILLS_DIR.iterdir() if SKILLS_DIR.is_dir() else []):
+        dest = skills / src.name
+        if src.is_dir() and not dest.exists():
+            dest.symlink_to(src.resolve(), target_is_directory=True)
+
+
 async def prepare(pid: str, req: dict, brand: dict | None) -> Path:
     root = project_root(pid)
     resolution = RESOLUTIONS.get(req.get("format", "shorts"), "portrait")
@@ -280,12 +290,7 @@ async def prepare(pid: str, req: dict, brand: dict | None) -> Path:
             shutil.rmtree(root)
         await _run([shutil.which("npx"), "-y", f"hyperframes@{HF_VERSION}", "init", str(root), "--non-interactive",
                     "--example=blank", f"--skill={WORKFLOW}", f"--resolution={resolution}"], root.parent)
-    skills = root / ".claude" / "skills"
-    skills.mkdir(parents=True, exist_ok=True)
-    for src in SKILLS_DIR.iterdir():
-        dest = skills / src.name
-        if src.is_dir() and not dest.exists():
-            dest.symlink_to(src.resolve(), target_is_directory=True)
+    link_skills(root)
     gsap.install(root)
     if not (root / "BRIEF.md").exists():
         if req.get("sfx", True) is not False:
@@ -706,6 +711,7 @@ async def edit(pid: str, req: dict, instruction: str, out: Path, report, model: 
         raise RuntimeError("This video has no motion project to edit — retry it first")
     (root / "renders" / "video.mp4").unlink(missing_ok=True)
     design.keep(root)  # unrendered Design-tab changes become part of what Claude edits
+    link_skills(root)  # an episode of an imported template has no links yet
     gsap.install(root)
     report(5, "Reading your request")
     task = (f"Edit this existing HyperFrames project (an explainer made with /{WORKFLOW}). Change only what this asks, "

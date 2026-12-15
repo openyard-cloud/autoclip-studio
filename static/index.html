@@ -564,17 +564,49 @@
   .h1edit:hover { border-color:var(--border); } .h1edit:focus { border-color:var(--accent); outline:none; background:var(--surface); }
   .tdetail { display:grid; grid-template-columns:minmax(240px, 320px) minmax(0, 1fr); gap:20px; align-items:start; }
   @media (max-width: 860px) { .tdetail { grid-template-columns:minmax(0, 1fr); } }
-  .tside { display:grid; gap:12px; padding:14px; } .tside video { width:100%; max-height:62vh; background:#000; border-radius:10px; object-fit:contain; }
+  .tside { display:grid; grid-template-columns:minmax(0, 1fr); gap:12px; padding:14px; } .tside video { width:100%; max-height:62vh; background:#000; border-radius:10px; object-fit:contain; }
   .tscene { display:flex; gap:10px; align-items:flex-start; }
   .tscene .n, .eprow .n { flex:none; width:24px; height:24px; border-radius:50%; background:var(--surface-2); color:var(--text-2); display:grid; place-items:center; font-size:12px; font-weight:600; }
   .eprows { display:grid; gap:8px; } .eprow { display:flex; gap:8px; align-items:center; } .eprow input, .eprow textarea { flex:1; min-width:0; }
-  .eplist { display:grid; }
+  .eplist { display:grid; grid-template-columns:minmax(0, 1fr); }
   .eprow2 { display:flex; gap:12px; align-items:center; padding:10px 4px; border-top:1px solid var(--border); text-decoration:none; color:inherit; }
   .eprow2:first-child { border-top:0; } .eprow2:hover .ti { color:var(--accent); }
   .eprow2 .th { flex:none; width:40px; height:56px; border-radius:6px; overflow:hidden; background:var(--surface-2); display:grid; place-items:center; color:var(--text-3); }
   .eprow2 .th img { width:100%; height:100%; object-fit:cover; }
   .eprow2 .ti { display:block; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .eprow2 .bar { display:block; }
+  .ggrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap:16px; }
+  .gcard { display:flex; gap:16px; padding:12px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); }
+  .gposter { flex:none; width:132px; align-self:flex-start; border-radius:10px; overflow:hidden; background:var(--surface-2); }
+  .gposter img { width:100%; height:100%; object-fit:cover; display:block; }
+  .gbody { display:flex; flex-direction:column; gap:6px; min-width:0; flex:1; } .gtitle { display:flex; gap:8px; align-items:center; font-size:16px; }
+  @media (max-width: 480px) { .gposter { width:96px; } }
+  /* sheet of episodes */
+  .shhead { display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-bottom:6px; } .shhead .lbl { margin-right:auto; }
+  .shchips { display:flex; flex-wrap:wrap; gap:6px; }
+  .shchip { display:inline-flex; gap:6px; align-items:baseline; padding:3px 10px; border:1px solid var(--border); border-radius:99px; background:var(--surface-2); font-size:12px; }
+  .shpaste { width:100%; font-family:var(--mono, ui-monospace, monospace); font-size:12px; }
+  .shmatched { display:flex; align-items:center; gap:8px; color:var(--ok); font-size:13px; } .shmatched .i { width:16px; height:16px; }
+  .shmap { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:4px 12px; }
+  .shmap .field { margin:0; } .shmap label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .shtable { max-height:60vh; overflow:auto; border:1px solid var(--border); border-radius:var(--radius-sm); }
+  .shtable table.data th { position:sticky; top:0; background:var(--surface); z-index:1; vertical-align:bottom; }
+  .shtable th .shmapped { display:block; font-weight:500; color:var(--accent); font-size:11px; max-width:220px; overflow:hidden; text-overflow:ellipsis; }
+  .shtable th.off, .shtable td.off { color:var(--text-3); }
+  .shtable td { min-width:120px; max-width:320px; padding:4px 6px; }
+  .shcell:focus { max-height:160px; }
+  .shtable td.n { min-width:0; color:var(--text-3); padding-top:10px; }
+  .shtable td.err { background:var(--err-soft); } .shtable td.warn { background:var(--warn-soft); }
+  .shcellbox { display:flex; gap:6px; align-items:flex-start; }
+  .shcell { flex:1; min-width:0; width:100%; resize:none; min-height:32px; font:inherit; font-size:13px; padding:5px 7px; border:1px solid transparent; border-radius:6px; background:transparent; color:inherit; field-sizing:content; max-height:66px; overflow:auto; }
+  .shcell:hover { border-color:var(--border); } .shcell:focus { border-color:var(--accent); outline:none; background:var(--surface); }
+  .shthumb { flex:none; width:32px; height:32px; border-radius:6px; object-fit:cover; background:var(--surface-2); margin-top:2px; }
+  .shp { display:flex; align-items:center; flex-wrap:wrap; gap:2px 6px; font-size:12px; padding:0 7px 4px; } .shp.error { color:var(--err); } .shp.warn { color:var(--warn); } .shp.info { color:var(--text-3); }
+  .shp .btn.sm { padding:1px 8px; font-size:12px; }
+  .shtable td.shrow { min-width:250px; } .shrow .bar { display:block; } .shrow a.small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:240px; }
+  .shacts { display:flex; gap:2px; margin-top:2px; }
+  .shprev { display:grid; grid-template-columns:minmax(200px, 300px) minmax(0, 1fr); gap:18px; align-items:start; }
+  @media (max-width: 760px) { .shprev { grid-template-columns:minmax(0, 1fr); } }
   .brands { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:14px; }
   .bcard { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; text-decoration:none; color:inherit; box-shadow:var(--shadow); display:flex; flex-direction:column; }
   .bcard:hover { border-color:var(--border-strong); }
@@ -1838,15 +1870,49 @@
     <section class="page" x-show="route.page==='templates'">
       <div class="page-head">
         <div><h1><span x-t>Templates</span></h1><p class="sub"><span x-t>Claude designs a video once; every episode after it reuses that design. Only the words change, so each one takes a few minutes and no design run.</span></p></div>
-        <div class="actions"><button class="btn" @click="refAdd = { open: true, url: '', busy: false, then: null }"><svg class="i"><use href="#i-link"/></svg><span x-t>Learn from a video</span></button></div>
+        <div class="actions">
+          <label class="btn" :aria-disabled="String(tplImporting)"><span class="spin" x-show="tplImporting"></span><svg class="i" x-show="!tplImporting"><use href="#i-upload"/></svg><span x-t>Import</span>
+            <input type="file" accept=".autoclip-template,application/zip" hidden @change="importTemplate($event.target)"></label>
+          <button class="btn" @click="refAdd = { open: true, url: '', busy: false, then: null }"><svg class="i"><use href="#i-link"/></svg><span x-t>Learn from a video</span></button></div>
       </div>
+      <nav class="tabs" :aria-label="t('Templates')">
+        <a href="/templates" :class="route.sub!=='gallery' && 'on'" @click.prevent="nav('/templates')"><span x-t>Your templates</span></a>
+        <a href="/templates/gallery" :class="route.sub==='gallery' && 'on'" @click.prevent="nav('/templates/gallery')"><span x-t>Gallery</span></a>
+      </nav>
+      <!-- Gallery: templates bundled in the repo (examples/templates/), added by pull request -->
+      <div x-show="route.sub==='gallery'">
+        <p class="small muted" style="margin:0 0 14px"><span x-t>Ready-made templates shared with AutoClip. Use one to make a series from a sheet in minutes; share yours with a pull request to examples/templates.</span></p>
+        <template x-if="!gallery.loaded"><div class="tgrid"><template x-for="i in 3" :key="i"><div class="tcard skel"><div class="tthumb"></div><div class="tbody"><span class="sk" style="width:70%"></span></div></div></template></div></template>
+        <div class="card empty" x-show="gallery.loaded && !gallery.list.length"><p><span x-t>No templates in the gallery yet.</span></p></div>
+        <div class="ggrid">
+          <template x-for="g in gallery.list" :key="g.id">
+            <div class="gcard">
+              <div class="gposter" :style="`aspect-ratio:${fmtAspect(g.format)}`">
+                <img x-show="g.poster" :src="g.poster ? `/api/gallery/${g.id}/poster.jpg` : ''" alt="" loading="lazy">
+              </div>
+              <div class="gbody">
+                <div class="gtitle"><strong x-text="g.name"></strong><span class="chip ok" x-show="g.template_id"><span x-t>Added</span></span></div>
+                <div class="small muted" x-text="g.summary"></div>
+                <div class="small muted" x-text="[t('{n} scenes', {n: g.scenes}), fmtT(Math.round(g.duration || 0)), t(g.language || ''), fmtRatio(g.format)].filter(Boolean).join(' · ')"></div>
+                <div class="shchips" x-show="g.columns.length"><template x-for="c in g.columns" :key="c"><span class="shchip" x-text="c"></span></template></div>
+                <div class="small muted" x-show="g.licence || g.credit" x-text="[g.credit, g.licence].filter(Boolean).join(' · ')"></div>
+                <div class="actions" style="margin-top:auto;padding-top:8px">
+                  <button class="btn primary sm" x-show="!g.template_id" @click="useGallery(g)" :disabled="gallery.busy===g.id"><span class="spin" x-show="gallery.busy===g.id"></span><span x-t>Use this template</span></button>
+                  <a class="btn sm" x-show="g.template_id" :href="`/templates/${g.template_id}`" @click.prevent="nav(`/templates/${g.template_id}`)"><span x-t>Open</span></a>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+      <div x-show="route.sub!=='gallery'">
       <template x-if="!templatesLoaded"><div class="tgrid"><template x-for="i in 4" :key="i"><div class="tcard skel"><div class="tthumb"></div><div class="tbody"><span class="sk" style="width:70%"></span><span class="sk" style="width:45%"></span></div></div></template></div></template>
       <template x-if="templatesLoaded && !templateList.length">
         <div class="card empty">
           <svg class="i" style="width:28px;height:28px;opacity:.6"><use href="#i-grid"/></svg>
           <h2 style="margin-top:8px"><span x-t>No templates yet</span></h2>
-          <p><span x-t>Open a Claude Motion video you like and choose “Save as template”. Then type what the next episodes are about, one per line.</span></p>
-          <div class="actions" style="justify-content:center;margin-top:14px"><a class="btn primary" href="/" @click.prevent="nav('/')"><span x-t>Go to your videos</span></a></div>
+          <p><span x-t>Open a Claude Motion video you like and choose “Save as template”, or start from one in the gallery. Then make the next episodes from a list or a sheet.</span></p>
+          <div class="actions" style="justify-content:center;margin-top:14px"><a class="btn primary" href="/templates/gallery" @click.prevent="nav('/templates/gallery')"><span x-t>Open the gallery</span></a><a class="btn" href="/" @click.prevent="nav('/')"><span x-t>Go to your videos</span></a></div>
         </div>
       </template>
       <div class="tgrid" x-show="templateList.length">
@@ -1867,9 +1933,10 @@
           </a>
         </template>
       </div>
+      </div>
     </section>
 
-    <section class="page" x-show="route.page==='templates' && refList.length" style="padding-top:0">
+    <section class="page" x-show="route.page==='templates' && route.sub!=='gallery' && refList.length" style="padding-top:0">
       <div class="page-head" style="margin-top:8px"><div><h2 style="margin:0"><span x-t>Learned from other videos</span></h2>
         <p class="sub"><span x-t>Their format (structure, hook, pacing and look), ready to follow with your own content. Nothing of theirs is copied.</span></p></div></div>
       <div class="tgrid">
@@ -1899,7 +1966,9 @@
               <input class="h1edit" :value="tpl.name" maxlength="80" :aria-label="t('Template name')" @keydown.enter="$event.target.blur()" @change="renameTemplate($event.target)">
               <p class="sub" x-text="tpl.summary"></p>
             </div>
-            <div class="actions"><button class="btn ghost danger" @click="askDeleteTemplate()" :title="t('Delete template')"><svg class="i"><use href="#i-trash"/></svg></button></div>
+            <div class="actions">
+              <button class="btn" x-show="tpl.status==='ready'" @click="tplShare = { open:true, licence: tpl.share?.licence || 'CC BY 4.0', credit: tpl.share?.credit || '', url: tpl.share?.url || '' }" :title="t('Save it as a file to share or to open on another computer')"><svg class="i"><use href="#i-download"/></svg><span x-t>Export</span></button>
+              <button class="btn ghost danger" @click="askDeleteTemplate()" :title="t('Delete template')"><svg class="i"><use href="#i-trash"/></svg></button></div>
           </div>
           <div class="notice info" style="margin-bottom:16px" x-show="tpl.status==='analyzing' || tpl.status==='checking'">
             <span class="spin" style="margin-top:3px"></span>
@@ -1911,8 +1980,10 @@
           </div>
           <div class="tdetail">
             <div class="card tside">
-              <video class="player" :src="`/api/templates/${tpl.id}/preview.mp4`" controls playsinline preload="metadata" :style="`aspect-ratio:${fmtAspect(tpl.format)}`"></video>
+              <video class="player" x-show="tpl.has_video" :src="tpl.has_video ? `/api/templates/${tpl.id}/preview.mp4` : ''" :poster="`/api/templates/${tpl.id}/cover.jpg`" controls playsinline preload="metadata" :style="`aspect-ratio:${fmtAspect(tpl.format)}`"></video>
+              <img x-show="!tpl.has_video" :src="`/api/templates/${tpl.id}/cover.jpg`" alt="" style="width:100%;border-radius:10px;background:var(--surface-2)" :style="{ aspectRatio: fmtAspect(tpl.format) }">
               <div class="small muted" x-text="[t('{n} scenes', {n: tpl.scenes.length || '…'}), fmtT(tpl.duration), tpl.language].join(' · ')"></div>
+              <div class="small muted" x-show="tpl.imported" x-text="[tpl.imported?.gallery ? t('From the gallery') : t('Imported'), tpl.imported?.credit, tpl.imported?.licence].filter(Boolean).join(' · ')"></div>
               <div class="stack" style="gap:8px" x-show="tpl.scenes.length">
                 <div class="lbl"><span x-t>What changes in each episode</span></div>
                 <template x-for="sc in tpl.scenes" :key="sc.id">
@@ -1929,8 +2000,115 @@
             </div>
             <div class="stack">
               <div class="card">
-                <div class="card-head"><div class="grow"><h2><span x-t>New episodes</span></h2><p><span x-t>One episode per line. Paste a list to add many at once.</span>
-                  <span x-text="' ' + t('Episodes are in {lang}, with this template\'s voice.', {lang: t(tpl.language)})"></span></p></div></div>
+                <div class="card-head"><div class="grow"><h2><span x-t>New episodes</span></h2><p><span x-text="t(tp.view==='sheet' ? 'One row per episode: a column for each text, number and image that changes.' : 'One episode per line. Paste a list to add many at once.')"></span>
+                  <span x-text="' ' + t('Episodes are in {lang}, with this template\'s voice.', {lang: t(tpl.language)})"></span></p></div>
+                  <div class="seg" role="tablist" x-show="tpl.status==='ready'">
+                    <button type="button" role="tab" :aria-selected="String(tp.view!=='sheet')" :class="tp.view!=='sheet' && 'on'" @click="tp.view='list'"><span x-t>One per line</span></button>
+                    <button type="button" role="tab" :aria-selected="String(tp.view==='sheet')" :class="tp.view==='sheet' && 'on'" @click="openSheet()"><span x-t>Sheet</span></button>
+                  </div></div>
+                <div x-show="tp.view==='sheet'">
+                  <template x-if="!sh.data"><div class="small muted" style="padding:8px 0"><span class="spin"></span></div></template>
+                  <template x-if="sh.data">
+                    <div class="stack" style="gap:14px">
+                      <div>
+                        <div class="shhead"><span class="lbl"><span x-t>Columns of this template</span></span>
+                          <button type="button" class="btn ghost sm" @click="openColumns()"><span x-t>Rename</span></button>
+                          <button type="button" class="btn ghost sm" @click="downloadSheet()"><svg class="i"><use href="#i-download"/></svg><span x-t>Empty sheet (CSV)</span></button></div>
+                        <div class="shchips"><template x-for="c in sh.data.columns" :key="c.name">
+                          <span class="shchip" :title="colHint(c)"><b x-text="c.name"></b><span class="muted" x-text="t(COLUMN_KINDS[c.kind])"></span></span></template></div>
+                      </div>
+                      <div x-show="!sh.data.header.length || sh.replace" class="stack" style="gap:8px">
+                        <textarea class="shpaste" rows="4" x-model="sh.text" @paste="sheetPaste($event)" :placeholder="t('Paste cells from Google Sheets or Excel here, with the header row')"></textarea>
+                        <div class="actions">
+                          <label class="btn sm" :aria-disabled="String(sh.busy)"><svg class="i"><use href="#i-upload"/></svg><span x-t>Upload a CSV</span>
+                            <input type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" hidden @change="sheetUpload($event.target)"></label>
+                          <button type="button" class="btn primary sm" x-show="sh.text.trim()" @click="sheetParse(sh.text)" :disabled="sh.busy"><span class="spin" x-show="sh.busy"></span><span x-t>Read the sheet</span></button>
+                          <button type="button" class="btn ghost sm" x-show="sh.data.header.length" @click="sh.replace=false; sh.text=''"><span x-t>Cancel</span></button>
+                        </div>
+                        <p class="small muted" style="margin:0"><span x-t>The first row names the columns; they are matched to this template's columns by name. A single column is a list of topics: Claude writes the rest. Image cells take a link or the name of an image you upload.</span></p>
+                      </div>
+                      <div x-show="sh.data.header.length && !sh.replace" class="stack" style="gap:14px">
+                        <div class="shmatched" x-show="!sh.showMap && sheetMatched()">
+                          <svg class="i"><use href="#i-check"/></svg><span x-text="t('All {n} columns found in the sheet by name.', {n: sh.data.columns.length})"></span>
+                          <button type="button" class="btn ghost sm" @click="sh.showMap = true"><span x-t>Change</span></button></div>
+                        <div class="shmap" x-show="sh.showMap || !sheetMatched()">
+                          <template x-for="c in sh.data.columns" :key="c.name">
+                            <div class="field"><label><span x-text="c.name"></span> <span class="muted" x-text="'· ' + colHint(c)"></span></label>
+                              <select x-select x-model="sh.data.mapping[c.name]" @change="sheetSave({ mapping: sh.data.mapping })" :aria-label="c.name">
+                                <option value="" x-text="t(c.to === 'topic' ? '— the first text' : colClaude(c) ? '— Claude writes it' : '— keep the template\'s')"></option>
+                                <template x-for="h in sh.data.header" :key="h"><option :value="h" x-text="h" :selected="h === sh.data.mapping[c.name]"></option></template>
+                              </select></div>
+                          </template>
+                        </div>
+                        <div class="notice err" x-show="sh.data.problems.length"><svg class="i" style="margin-top:2px"><use href="#i-alert"/></svg>
+                          <div><template x-for="p in sh.data.problems"><div x-text="t(p.message, p.vars || {})"></div></template></div></div>
+                        <div class="tablewrap shtable">
+                          <table class="data">
+                            <thead><tr><th class="n">#</th>
+                              <template x-for="h in sh.data.header" :key="h"><th :class="!sheetCols(h).length && 'off'" :title="sheetCols(h).length ? t('Fills: {list}', {list: sheetCols(h).join(', ')}) : t('Not used')"><span x-text="h"></span><span class="shmapped" x-show="sheetCols(h).some(c => c !== h)" x-text="'→ ' + sheetCols(h).join(', ')"></span></th></template>
+                              <th><span x-t>Episode</span></th></tr></thead>
+                            <tbody>
+                              <template x-for="(r, i) in sh.data.rows" :key="i">
+                                <tr :class="sheetRowLevel(i)">
+                                  <td class="n" x-text="i + 1"></td>
+                                  <template x-for="(h, j) in sh.data.header" :key="j">
+                                    <td :class="[sheetCellLevel(i, h), !sheetCols(h).length && 'off']">
+                                      <div class="shcellbox">
+                                        <img class="shthumb" x-show="sh.data.images[r[j]]" :src="sh.data.images[r[j]] ? `/api/templates/${tpl.id}/sheet/images/${sh.data.images[r[j]]}` : ''" alt="">
+                                        <textarea class="shcell" rows="1" :value="r[j]" @change="sheetCell(i, j, $event.target.value)" :aria-label="t('Row {n}, {col}', {n: i + 1, col: h})"></textarea>
+                                      </div>
+                                      <template x-for="p in sheetCellProblems(i, h)">
+                                        <div class="shp" :class="p.level"><span x-text="t(p.message, p.vars || {})"></span>
+                                          <button type="button" class="btn ghost sm" x-show="p.fit" @click="sheetCell(i, j, p.fit)" :title="p.fit"><span x-t>Fit</span></button></div>
+                                      </template>
+                                    </td>
+                                  </template>
+                                  <td class="shrow">
+                                    <template x-if="sh.data.made[i]">
+                                      <div class="stack" style="gap:4px">
+                                        <a :href="`/projects/${sh.data.made[i].id}`" @click.prevent="nav(`/projects/${sh.data.made[i].id}`)" class="small" x-text="sh.data.made[i].title"></a>
+                                        <span class="small muted" x-show="isBusy(sh.data.made[i])" x-text="statusText(sh.data.made[i]) + (sh.data.made[i].stage ? ' · ' + t(sh.data.made[i].stage) : '')"></span>
+                                        <span class="bar run" x-show="isBusy(sh.data.made[i])"><i :style="`width:${Math.max(4, sh.data.made[i].progress)}%`"></i></span>
+                                        <span class="chip" x-show="!isBusy(sh.data.made[i])" :class="statusTone(sh.data.made[i])" x-text="statusText(sh.data.made[i])"></span>
+                                      </div>
+                                    </template>
+                                    <span class="chip" x-show="sh.data.claude[i] && !sh.data.made[i]" :title="t('A narration is missing: Claude writes it (one small call)')"><span x-t>Claude writes</span></span>
+                                    <div class="shacts">
+                                      <button type="button" class="btn ghost sm" @click="sheetPreview(i)" :disabled="sh.previewing !== null" :title="t('Place this row in the template and check it, without rendering')"><span class="spin" x-show="sh.previewing===i"></span><span x-t>Preview</span></button>
+                                      <button type="button" class="btn ghost sm" x-show="sh.data.made[i] && !isBusy(sh.data.made[i])" @click="sheetMake([i])" :disabled="sh.making"><svg class="i"><use href="#i-retry"/></svg><span x-t>Make again</span></button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              </template>
+                            </tbody>
+                          </table>
+                        </div>
+                        <div class="actions">
+                          <button type="button" class="btn sm" @click="sh.replace=true; sh.text=''"><span x-t>Paste a new sheet</span></button>
+                          <label class="btn sm" :aria-disabled="String(sh.busy)" x-show="sh.data.columns.some(c => c.kind === 'image')"><svg class="i"><use href="#i-upload"/></svg><span x-t>Add images</span>
+                            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden @change="sheetImages($event.target)"></label>
+                          <button type="button" class="btn sm" x-show="sh.data.columns.some(c => c.kind === 'image')" @click="sheetCheck()" :disabled="sh.busy" :title="t('Download the images from their links and check every row')"><span class="spin" x-show="sh.checking"></span><span x-t>Check the images</span></button>
+                        </div>
+                        <div class="field" x-show="tplRedraw().length">
+                          <label><span x-t>Illustrations</span></label>
+                          <div class="seg">
+                            <button type="button" :class="tp.mode==='fill' && 'on'" @click="tp.mode='fill'"><span x-t>Keep the illustrations</span></button>
+                            <button type="button" :class="tp.mode==='redraw' && 'on'" @click="tp.mode='redraw'"><span x-t>Redraw for each topic</span></button>
+                          </div>
+                        </div>
+                        <div class="actions" style="justify-content:flex-end">
+                          <span class="small muted" x-text="sheetClaudeNote()"></span>
+                          <button class="btn" @click="sheetPreview(0)" :disabled="sh.previewing !== null || !sh.data.rows.length"><span class="spin" x-show="sh.previewing===0"></span><span x-t>Preview row 1</span></button>
+                          <button class="btn primary" @click="sheetMake([])" :disabled="sh.making || !sh.data.rows.length || sheetErrors() > 0 || tpl.status!=='ready'">
+                            <span class="spin" x-show="sh.making"></span><svg class="i" x-show="!sh.making"><use href="#i-film"/></svg>
+                            <span x-text="t(sh.data.rows.length === 1 ? 'Make {n} video' : 'Make {n} videos', {n: sh.data.rows.length})"></span></button>
+                        </div>
+                        <p class="small muted" style="margin:0;text-align:right" x-show="sheetErrors()" x-text="t(sheetErrors() === 1 ? '1 thing to fix before making the videos' : '{n} things to fix before making the videos', {n: sheetErrors()})"></p>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+                <div x-show="tp.view!=='sheet'">
                 <div class="eprows">
                   <template x-for="(row, i) in tp.rows" :key="i">
                     <div class="eprow">
@@ -1960,6 +2138,30 @@
                     <span class="spin" x-show="tp.busy"></span><svg class="i" x-show="!tp.busy"><use href="#i-film"/></svg>
                     <span x-text="t(epCount() === 1 ? 'Make {n} video' : 'Make {n} videos', {n: epCount() || ''})"></span></button>
                 </div>
+                </div>
+              </div>
+              <div class="card" x-show="tp.view==='sheet' && sh.preview">
+                <template x-if="sh.preview">
+                  <div>
+                    <div class="card-head"><div class="grow"><h2 x-text="t('Row {n} in the template', {n: sh.preview.row + 1})"></h2>
+                      <p><span x-t>Its texts and images placed and checked for layout and readability, against the template's own check. No voice is recorded and nothing is rendered yet.</span></p></div>
+                      <button type="button" class="btn ghost icon sm" @click="sh.preview = null; shPlayer = null" :aria-label="t('Close')"><svg class="i"><use href="#i-x"/></svg></button></div>
+                    <div class="shprev">
+                      <div class="dsg-player" id="shbox" :style="`aspect-ratio:${fmtAspect(tpl.format)}`"></div>
+                      <div class="stack" style="gap:10px">
+                        <strong x-text="sh.preview.title"></strong>
+                        <div class="notice ok" x-show="!sh.preview.issues.length"><svg class="i" style="margin-top:2px"><use href="#i-check"/></svg><span x-t>No new layout or readability problems.</span></div>
+                        <div class="notice" x-show="sh.preview.issues.length"><svg class="i" style="margin-top:2px"><use href="#i-alert"/></svg>
+                          <div><div x-text="t(sh.preview.issues.length === 1 ? 'The check found 1 thing to look at:' : 'The check found {n} things to look at:', {n: sh.preview.issues.length})"></div>
+                            <ul class="dlist" style="margin:6px 0 0"><template x-for="it in sh.preview.issues" :key="it.key"><li x-text="dzIssueText(it)"></li></template></ul></div></div>
+                        <template x-if="sh.preview.problems.length">
+                          <ul class="dlist small"><template x-for="p in sh.preview.problems"><li x-text="p.column + ': ' + t(p.message, p.vars || {})"></li></template></ul>
+                        </template>
+                        <p class="small muted" style="margin:0"><span x-t>A text that runs over: shorten it in the sheet or use Fit. Then make the batch: each episode is checked again after it is rendered.</span></p>
+                      </div>
+                    </div>
+                  </div>
+                </template>
               </div>
               <div class="card" x-show="tpl.list.length">
                 <div class="card-head"><div class="grow"><h2><span x-t>Episodes</span></h2></div></div>
@@ -2770,6 +2972,46 @@
     </div>
   </div>
 
+  <div class="modal" x-show="tplShare.open" x-transition.opacity @click.self="tplShare.open=false" @keydown.escape.window="tplShare.open && (tplShare.open=false)">
+    <div class="card">
+      <h2><span x-t>Export the template</span></h2>
+      <p class="muted" style="margin-top:6px"><span x-t>A .autoclip-template file with its design, the voice of its fixed scenes, its images and its sheet columns. Open it in AutoClip with Templates → Import, or share it in the gallery with a pull request. Your brand kit, music and videos aren't included.</span></p>
+      <div class="field" style="margin-top:12px"><label><span x-t>Licence</span></label>
+        <select x-select x-model="tplShare.licence"><template x-for="l in ['CC BY 4.0', 'CC0 1.0', 'MIT', 'All rights reserved']" :key="l"><option :value="l" x-text="t(l)" :selected="l===tplShare.licence"></option></template></select></div>
+      <div class="field"><label><span x-t>Credit</span></label><input x-model="tplShare.credit" maxlength="200" :placeholder="t('Your name or channel')"></div>
+      <div class="field"><label><span x-t>Link (optional)</span></label><input x-model="tplShare.url" maxlength="300" placeholder="https://"></div>
+      <div class="actions" style="margin-top:16px;justify-content:flex-end">
+        <button class="btn" @click="tplShare.open=false"><span x-t>Cancel</span></button>
+        <a class="btn primary" :href="`/api/templates/${tpl?.id}/export?` + new URLSearchParams({ licence: tplShare.licence, credit: tplShare.credit, url: tplShare.url })" download @click="setTimeout(() => tplShare.open = false, 300)"><svg class="i"><use href="#i-download"/></svg><span x-t>Download</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" x-show="sh.colsOpen" x-transition.opacity @click.self="sh.colsOpen=false" @keydown.escape.window="sh.colsOpen && (sh.colsOpen=false)">
+    <div class="card wide">
+      <h2><span x-t>Columns of this template</span></h2>
+      <p class="muted" style="margin-top:6px"><span x-t>Name them like your sheet's header row, so they match by themselves. A text or narration your sheet leaves out is written by Claude; an image or subject left out stays as in the template.</span></p>
+      <div class="tablewrap" style="margin-top:12px">
+        <table class="data">
+          <thead><tr><th><span x-t>Column</span></th><th><span x-t>Fills</span></th><th><span x-t>Type</span></th></tr></thead>
+          <tbody><template x-for="(c, i) in sh.cols" :key="c.to">
+            <tr><td><input x-model="c.name" maxlength="40" :aria-label="t('Column name')" style="width:100%"></td>
+              <td class="small" x-text="colHint(c)"></td>
+              <td>
+                <div class="seg" x-show="c.to.startsWith('text:')"><button type="button" :class="c.kind==='text' && 'on'" @click="c.kind='text'"><span x-t>Text</span></button><button type="button" :class="c.kind==='number' && 'on'" @click="c.kind='number'"><span x-t>Number</span></button></div>
+                <label class="toggle small" x-show="c.kind==='image'"><input type="checkbox" x-model="c.everywhere"><span x-t>Everywhere it appears</span></label>
+                <span class="small muted" x-show="!c.to.startsWith('text:') && c.kind!=='image'" x-t>Text</span>
+              </td></tr>
+          </template></tbody>
+        </table>
+      </div>
+      <div class="actions" style="margin-top:16px;justify-content:flex-end">
+        <button class="btn" @click="sh.colsOpen=false"><span x-t>Cancel</span></button>
+        <button class="btn primary" @click="saveColumns()" :disabled="sh.busy"><span x-t>Save</span></button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" x-show="newBrand.open" x-transition.opacity @click.self="newBrand.open=false">
     <div class="card">
       <h2><span x-t>New brand kit</span></h2>
@@ -3282,6 +3524,7 @@ function tr(key, vars) {
 const EDITOR_TABS = ['scenes', 'style', 'design', 'edit', 'review', 'export'];
 const ED_PAD = 44;  // timeline: left gutter for the track icons
 const KIND_NAMES = { fixed:'Fixed', fill:'Fill in', redraw:'Redraw' };
+const COLUMN_KINDS = { text:'Text', number:'Number', image:'Image' };  // app/sheets.py KINDS
 const LOOK_KEYS = { palette:'Colors', type:'Fonts', layout:'Layout', motion:'Motion', captions:'Captions', imagery:'Imagery' };
 // An approved plan as the brief Claude works from (the same shape as app/main.py _idea_brief).
 function planBrief(d) {
@@ -3315,6 +3558,7 @@ function parseRoute(pathname) {
   const p = pathname.split('/').filter(Boolean);
   if (p[0] === 'projects' && p[1]) { const sub = p[2] === 'publish' ? 'export' : p[2]; return { page:'project', id:p[1], sub: EDITOR_TABS.includes(sub) ? sub : 'scenes' }; }
   if (p[0] === 'brands' && p[1]) return { page:'brand', id:p[1], sub:null };
+  if (p[0] === 'templates' && p[1] === 'gallery') return { page:'templates', id:null, sub:'gallery' };
   if (p[0] === 'templates' && p[1]) return { page:'template', id:p[1], sub:null };
   if (p[0] === 'w' && p[1]) return { page:'studio', id:p[1], sub:null };
   if (['ideas','autopilot','connections','brands','usage','templates'].includes(p[0])) return { page:p[0], id:null, sub:null };
@@ -3357,7 +3601,9 @@ function app() {
     ed: JSON.parse(JSON.stringify(ED_EMPTY)),
     dz: { ...DZ_EMPTY },
     templateList: [], templatesLoaded: false, tpl: null, tplMissing: false, tplNew: { open:false, name:'', busy:false },
-    tp: { rows: [''], mode: 'redraw', busy: false, for: null },
+    tp: { rows: [''], mode: 'redraw', busy: false, for: null, view: 'list' },
+    sh: { data: null, text: '', busy: false, checking: false, previewing: null, preview: null, making: false, replace: false, colsOpen: false, cols: [], showMap: false },
+    tplShare: { open: false, licence: 'CC BY 4.0', credit: '', url: '' }, tplImporting: false, gallery: { list: [], loaded: false, busy: '' },
     ideaAsk: { hint: '', busy: false }, plan: { open: false, source: 'composer', loading: false, busy: false, data: null, avoid: [], iid: null, mode: 'redraw' },
     moveDlg: { open: false, pid: null, to: '', title: '' },
     refList: [], refAdd: { open: false, url: '', busy: false, then: null }, refView: null, refPick: false, refPrevVoice: null,
@@ -3540,7 +3786,7 @@ function app() {
       const r = this.route = parseRoute(location.pathname);
       this.setTitle();
       if (r.page === 'brands') this.loadBrands();
-      if (r.page === 'templates') this.loadTemplates();
+      if (r.page === 'templates') { this.loadTemplates(); if (r.sub === 'gallery') this.loadGallery(); }
       if (r.page === 'template' && (prev.page !== 'template' || prev.id !== r.id || !this.tpl)) this.openTemplate(r.id);
       if (r.page === 'usage') { this.loadUsage(); this.loadPlan(); }
       if (r.page === 'studio' && r.id !== prev.id) { this.wsOpen = false; this.syncWsForm(); }
@@ -4073,7 +4319,9 @@ function app() {
     async openTemplate(id) {
       this.tpl = null; this.tplMissing = false;
       try { this.tpl = await this.api(`/api/templates/${id}`); } catch { this.tplMissing = true; return; }
-      if (this.tp.for !== id) this.tp = { rows: [''], mode: this.tplRedraw().length ? 'redraw' : 'fill', busy: false, for: id };
+      if (this.tp.for !== id) this.tp = { rows: [''], mode: this.tplRedraw().length ? 'redraw' : 'fill', busy: false, for: id, view: 'list' };
+      if (this.sh.for !== id) this.sh = { data: null, text: '', busy: false, checking: false, previewing: null, preview: null, making: false, replace: false, colsOpen: false, cols: [], showMap: false, for: id };
+      if (this.tp.view === 'sheet') this.openSheet();
       this.setTitle();
     },
     // Live while something moves: the template being read, or its episodes being made.
@@ -4089,8 +4337,168 @@ function app() {
           if (was !== 'ready' && t.status === 'ready' && this.tp.rows.every(r => !r.trim())) this.tp.mode = this.tplRedraw().length ? 'redraw' : 'fill';
         }
       }
+      // Rows being made: only their progress is refreshed, so a cell being typed in is left alone.
+      if (this.route.page === 'template' && this.tp.view === 'sheet' && this.sh.data && Object.values(this.sh.data.made).some(e => this.isBusy(e))) {
+        const d = await this.api(`/api/templates/${this.tpl.id}/sheet`).catch(() => null);
+        if (d && this.sh.for === this.tpl?.id) this.sh.data = { ...this.sh.data, made: d.made };
+      }
     },
     tplRedraw() { return (this.tpl?.scenes || []).filter(s => s.kind === 'redraw').map(s => s.frame); },
+
+    // ---- sheet of episodes (app/sheets.py): one row per episode, a column per text, number and image
+    async openSheet() {
+      this.tp.view = 'sheet';
+      if (this.sh.data && this.sh.for === this.tpl.id) return;
+      const d = await this.run(() => this.api(`/api/templates/${this.tpl.id}/sheet`));
+      if (d) this.sh = { ...this.sh, data: d, for: this.tpl.id };
+    },
+    colHint(c) {
+      const g = (this.sh.data?.targets || []).find(x => x.key === c.to);
+      if (!g) return '';
+      if (g.what === 'topic') return this.t('what the episode is about');
+      const scene = this.t('scene {n}', {n: g.frame});
+      const label = g.label && g.label !== c.name ? `${g.label} · ` : '';
+      if (g.what === 'text') return `${scene} · ${label}${this.t('max {n} characters', {n: g.max_chars})}`;
+      if (g.what === 'media') return `${scene} · ${label}${this.t(c.everywhere ? 'image, everywhere it appears' : 'image')}`;
+      return `${scene} · ${this.t(g.what === 'narration' ? 'narration' : 'what to redraw')}`;
+    },
+    colClaude(c) { return /^(text|narration):/.test(c.to); },
+    sheetMatched() { const d = this.sh.data; return !!d && d.columns.every(c => d.header.includes(d.mapping[c.name])); },
+    sheetCols(h) { const m = this.sh.data?.mapping || {}; return Object.keys(m).filter(k => m[k] === h); },
+    sheetCellProblems(i, h) { const m = this.sh.data.mapping; return (this.sh.data.checks[i] || []).filter(p => p.column && m[p.column] === h); },
+    sheetCellLevel(i, h) { const ps = this.sheetCellProblems(i, h); return ps.some(p => p.level === 'error') ? 'err' : ps.some(p => p.level === 'warn') ? 'warn' : ''; },
+    sheetRowLevel(i) { return (this.sh.data.checks[i] || []).some(p => p.level === 'error') ? 'err' : ''; },
+    sheetErrors() {
+      const d = this.sh.data;
+      return d ? d.problems.filter(p => p.level === 'error').length + d.checks.reduce((n, ps) => n + ps.filter(p => p.level === 'error').length, 0) : 0;
+    },
+    sheetClaudeNote() {
+      const d = this.sh.data, n = d ? d.claude.filter(Boolean).length : 0, redraw = this.tplRedraw().length && this.tp.mode === 'redraw';
+      if (!d?.rows.length) return '';
+      if (redraw) return this.t('Claude Motion redraws scene(s) {list} in every episode.', {list: this.tplRedraw().join(', ')});
+      if (!n) return this.t('Every narration is in the sheet: no Claude call.');
+      return this.t(n === 1 ? '1 row has no narration: Claude writes it (one small call).' : '{n} rows have no narration: Claude writes them (one small call each).', {n});
+    },
+    sheetPaste(e) {
+      const text = e.clipboardData?.getData('text') || '';
+      if (!text.includes('\t') && !text.includes('\n')) return;
+      e.preventDefault();
+      this.sh.text = text;
+      this.sheetParse(text);
+    },
+    async sheetParse(text, file) {
+      const body = new FormData();
+      if (file) body.append('file', file); else body.append('text', text);
+      this.sh.busy = true;
+      const d = await this.run(() => this.api(`/api/templates/${this.tpl.id}/sheet/parse`, { method: 'POST', body }));
+      this.sh.busy = false;
+      if (d) { this.sh = { ...this.sh, data: d, text: '', replace: false, preview: null, showMap: false }; }
+    },
+    sheetUpload(input) { const f = input.files?.[0]; input.value = ''; if (f) this.sheetParse('', f); },
+    // Edits are saved one after another, so a slow answer never brings back an older sheet.
+    sheetSave(body) {
+      const tid = this.tpl.id;
+      this._shq = (this._shq || Promise.resolve()).then(async () => {
+        const d = await this.run(() => this.api(`/api/templates/${tid}/sheet`, { method: 'PUT', body }));
+        if (d && this.sh.for === tid) this.sh.data = { ...d, rows: this.sh.data.rows.length === d.rows.length ? this.sh.data.rows : d.rows };
+      });
+      return this._shq;
+    },
+    sheetCell(i, j, value) {
+      const rows = this.sh.data.rows.map(r => [...r]);
+      if (rows[i][j] === value) return;
+      rows[i][j] = value;
+      this.sh.data.rows = rows;
+      return this.sheetSave({ rows });
+    },
+    async sheetImages(input) {
+      const files = [...(input.files || [])];
+      input.value = '';
+      if (!files.length) return;
+      const body = new FormData();
+      files.forEach(f => body.append('files', f));
+      this.sh.busy = true;
+      const d = await this.run(() => this.api(`/api/templates/${this.tpl.id}/sheet/images`, { method: 'POST', body }));
+      this.sh.busy = false;
+      if (!d) return;
+      this.sh.data = d;
+      if (d.failed.length) this.say(`${d.failed[0].name}: ${this.t(d.failed[0].message, d.failed[0].vars)}`, true);
+      else this.say(this.t(d.added.length === 1 ? '1 image added' : '{n} images added', {n: d.added.length}));
+    },
+    async sheetCheck() {
+      this.sh.busy = this.sh.checking = true;
+      const d = await this.run(() => this.api(`/api/templates/${this.tpl.id}/sheet/check`, { method: 'POST' }));
+      this.sh.busy = this.sh.checking = false;
+      if (d) this.sh.data = d;
+    },
+    async sheetPreview(row) {
+      this.sh.previewing = row;
+      const p = await this.run(() => this.api(`/api/templates/${this.tpl.id}/sheet/preview`, { method: 'POST', body: { row } }));
+      this.sh.previewing = null;
+      if (!p) return;
+      this.sh.preview = p;
+      this.$nextTick(() => this.sheetMount(p.player));
+    },
+    async sheetMount(player) {
+      const box = document.getElementById('shbox');
+      if (!box) return;
+      try { await this.dzPlayer(player); } catch (e) { return this.say(e.message, true); }
+      const pl = document.createElement('hyperframes-player');
+      pl.setAttribute('controls', '');
+      pl.setAttribute('src', `/api/templates/${this.tpl.id}/sheet/preview/files/index.html?v=${Date.now()}`);
+      box.replaceChildren(pl);
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    },
+    async sheetMake(rows) {
+      this.sh.making = true;
+      const d = await this.run(() => this.api(`/api/templates/${this.tpl.id}/sheet/make`, { method: 'POST', body: { rows, mode: this.tplRedraw().length ? this.tp.mode : 'fill' } }),
+        rows.length === 1 ? 'Making the episode again' : 'Making the episodes — one after another, progress on each row');
+      this.sh.making = false;
+      if (d) { this.sh.data = d; this.loadProjects(); }
+    },
+    openColumns() { this.sh.cols = this.sh.data.columns.map(c => ({ everywhere: false, ...c })); this.sh.colsOpen = true; },
+    async saveColumns() {
+      this.sh.busy = true;
+      const d = await this.run(() => this.api(`/api/templates/${this.tpl.id}/columns`, { method: 'PUT', body: { columns: this.sh.cols } }));
+      this.sh.busy = false;
+      if (d) { this.sh.data = d; this.sh.colsOpen = false; }
+    },
+    // A CSV with this template's columns as its header row, to fill in a spreadsheet app.
+    downloadSheet() {
+      const q = v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+      const blob = new Blob(['\ufeff' + this.sh.data.columns.map(c => q(c.name)).join(',') + '\n'], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${this.tpl.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'template'}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    },
+
+    // ---- sharing: .autoclip-template files and the gallery (app/template_files.py)
+    async loadGallery() { this.gallery.list = await this.api('/api/gallery').catch(() => this.gallery.list); this.gallery.loaded = true; },
+    async useGallery(g) {
+      this.gallery.busy = g.id;
+      const t = await this.run(() => this.api(`/api/gallery/${g.id}/use`, { method: 'POST' }));
+      this.gallery.busy = '';
+      if (!t) return;
+      await this.loadTemplates();
+      this.loadGallery();
+      this.tp = { rows: [''], mode: 'fill', busy: false, for: t.id, view: 'sheet' };
+      this.nav(`/templates/${t.id}`);
+    },
+    async importTemplate(input) {
+      const f = input.files?.[0];
+      input.value = '';
+      if (!f) return;
+      const body = new FormData();
+      body.append('file', f);
+      this.tplImporting = true;
+      const t = await this.run(() => this.api('/api/templates/import', { method: 'POST', body }));
+      this.tplImporting = false;
+      if (!t) return;
+      await this.loadTemplates();
+      this.nav(`/templates/${t.id}`);
+    },
     fmtAspect(format) { return { youtube:'16/9', square:'1/1' }[format] || '9/16'; },
     epCount() { return this.tp.rows.filter(r => r.trim()).length; },
     // Measured on a laptop, 31 s template: 2.7 min without a design run; 13 min when Claude Motion redraws 4 scenes.
@@ -4159,9 +4567,9 @@ function app() {
     },
     dzScene() { return this.dz.data?.scenes[this.dz.scene]; },
     dzEta() { const s = Math.round(Math.max(30, (this.dz.data?.duration || 30) * 3) / 30) * 30; return s < 90 ? this.t('{n} seconds', {n: s}) : this.t('{n} minutes', {n: Math.round(s / 60 * 2) / 2}); },
-    async dzPlayer() {
+    async dzPlayer(src = this.dz.data.player) {
       if (customElements.get('hyperframes-player')) return;
-      this._dzLoad ||= new Promise((ok, fail) => { const s = document.createElement('script'); s.src = this.dz.data.player; s.onload = ok; s.onerror = () => { this._dzLoad = null; fail(new Error(this.t('The preview player could not load — check the internet connection.'))); }; document.head.appendChild(s); });
+      this._dzLoad ||= new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { this._dzLoad = null; fail(new Error(this.t('The preview player could not load — check the internet connection.'))); }; document.head.appendChild(s); });
       await this._dzLoad;
     },
     // (Re)load the preview, back at time t: after each change the player reads the project again.

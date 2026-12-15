@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 import edge_tts
 
-from . import activity, audio, brands, channels, claude, compose, context, covers, db, design, dub, editor, formats, leftovers, localvoice, playbooks, styles, motion, pipeline, references, render, settings, templates, tts, usage
+from . import activity, audio, brands, channels, claude, compose, context, covers, db, design, dub, editor, formats, leftovers, localvoice, playbooks, sheets, styles, motion, pipeline, references, render, settings, template_files, templates, tts, usage
 from .config import DATA_DIR, ROOT, VIDEOS_DIR
 
 logging.basicConfig(level=logging.INFO)
@@ -684,7 +684,8 @@ def _episodes(tid: str) -> list[dict]:
 
 
 def _with_counts(t: dict, counts: dict | None = None) -> dict:
-    return {**t, "episodes": (counts if counts is not None else db.template_counts()).get(t["id"], 0)}
+    return {**t, "episodes": (counts if counts is not None else db.template_counts()).get(t["id"], 0),
+            "has_video": templates.preview(t["id"]).exists(), "columns": sheets.columns(t)}
 
 
 @app.get("/api/templates")
@@ -760,6 +761,8 @@ def delete_template(tid: str):
 @app.get("/api/templates/{tid}/preview.mp4")
 def template_preview(tid: str):
     _template(tid)
+    if not templates.preview(tid).exists():  # an imported template may come with a still only
+        raise HTTPException(404)
     return FileResponse(templates.preview(tid), media_type="video/mp4")
 
 
@@ -770,6 +773,13 @@ def template_cover(tid: str):
     if not f.exists():
         raise HTTPException(404)
     return FileResponse(f, media_type="image/jpeg")
+
+
+def _episode_request(t: dict, brief: str, mode: str) -> dict:
+    return {"topic": brief, "engine": "motion", "template_id": t["id"], "template_mode": mode,
+            "format": t["format"], "language": t["language"], "voice": t.get("voice") or "", "voice_rate": t.get("voice_rate", 1.0),
+            "brand_id": t["brand_id"] if t.get("brand_id") and brands.get(t["brand_id"]) else None,
+            "music": t.get("music") or "", "sfx": t.get("sfx", True), "duration": round(t["duration"])}
 
 
 @app.post("/api/templates/{tid}/episodes")
@@ -786,11 +796,7 @@ async def make_episodes(tid: str, body: EpisodesIn):
         raise HTTPException(400, "That project no longer exists")
     made = []
     for brief in briefs:
-        req = {"topic": brief, "engine": "motion", "template_id": tid, "template_mode": body.mode,
-               "format": t["format"], "language": t["language"], "voice": t["voice"], "voice_rate": t["voice_rate"],
-               "brand_id": t["brand_id"] if t["brand_id"] and brands.get(t["brand_id"]) else None,
-               "music": t["music"], "sfx": t["sfx"], "duration": round(t["duration"])}
-        p = db.create_project(req, body.workspace_id)
+        p = db.create_project(_episode_request(t, brief, body.mode), body.workspace_id)
         pipeline.start(p["id"])
         made.append(p)
     return made
@@ -810,6 +816,320 @@ async def episode_ideas(tid: str, body: EpisodeIdeasIn):
                                                           (ws or {}).get("data", {}).get("notes", "") if ws else "")}
     except Exception as e:
         raise HTTPException(500, str(e)[:300])
+
+
+# ------------------------------------------------------------------ sheets of episodes, sharing, gallery (sheets.py, template_files.py)
+
+class SheetIn(BaseModel):
+    rows: list[list[str]] | None = Field(None, max_length=sheets.MAX_ROWS)
+    mapping: dict[str, str] | None = None
+
+
+class ColumnsIn(BaseModel):
+    columns: list[dict] = Field(min_length=1, max_length=sheets.MAX_COLUMNS)
+
+
+class SheetPreviewIn(BaseModel):
+    row: int = Field(0, ge=0, lt=sheets.MAX_ROWS)
+
+
+class SheetMakeIn(BaseModel):
+    rows: list[int] = Field([], max_length=sheets.MAX_ROWS)  # empty: every row
+    mode: str = Field("fill", pattern="^(fill|redraw)$")
+    workspace_id: str | None = None
+
+
+def _targets(t: dict) -> list[dict]:
+    """What a column can fill, for the column menus: the key, what it is, its scene and slot label."""
+    out = []
+    for key, v in sheets.targets(t).items():
+        s = v.get("scene") or {}
+        label = v["slot"]["label"] if v["what"] == "text" else next(
+            (m["label"] for m in s.get("media") or [] if m["index"] == v.get("index")), "") if v["what"] == "media" else ""
+        out.append({"key": key, "what": v["what"], "frame": s.get("frame"), "label": label, "kinds": list(v["kinds"]),
+                    "max_chars": v["slot"]["max_chars"] if v["what"] == "text" else None})
+    return out
+
+
+def _sheet_view(t: dict, s: dict | None = None, fetch: bool = False) -> dict:
+    tid = t["id"]
+    s = s or sheets.load(tid)
+    cols = sheets.columns(t)
+    head = s["header"]
+    rows = [sheets.check_row(t, cols, s["mapping"], head, r, tid, fetch) for r in s["rows"]]
+    claude_rows = []
+    for r in s["rows"]:
+        try:
+            claude_rows.append(sheets.needs_claude(t, sheets.values(t, cols, s["mapping"], head, r, tid)))
+        except ValueError:
+            claude_rows.append(False)
+    made = {}
+    for i, pid in s["made"].items():
+        if (p := db.get_project(pid)):
+            made[i] = {**{k: p.get(k) for k in ("id", "status", "progress", "version", "video_path", "error")},
+                       "title": (p.get("script") or {}).get("title") or p["request"]["topic"],
+                       "stage": pipeline.STAGES.get(pid)}
+    images = {}  # image cells already stored → their file, for thumbnails
+    at = {h: k for k, h in enumerate(head)}
+    for c in cols:
+        if c["kind"] == "image" and (k := at.get(s["mapping"].get(c["name"]) or "")) is not None:
+            for r in s["rows"]:
+                try:
+                    if r[k] and r[k] not in images and (img := sheets.image(tid, r[k])):
+                        images[r[k]] = img["file"]
+                except ValueError:
+                    pass
+    return {"columns": cols, "targets": _targets(t), "header": head, "rows": s["rows"], "mapping": s["mapping"], "images": images,
+            "problems": sheets.sheet_problems(t, cols, s["mapping"], head) if head else [], "checks": rows,
+            "claude": claude_rows, "made": made}
+
+
+def _sheet_template(tid: str) -> dict:
+    t = _template(tid)
+    if t["status"] != "ready":
+        raise HTTPException(409, "The template is still being prepared")
+    return t
+
+
+@app.get("/api/templates/{tid}/sheet")
+def get_sheet(tid: str):
+    return _sheet_view(_template(tid))
+
+
+@app.post("/api/templates/{tid}/sheet/parse")
+async def parse_sheet(tid: str, text: str = Form(""), file: UploadFile | None = File(None)):
+    """A new sheet: cells pasted from Google Sheets / Excel, or a CSV file. Its columns are matched by name."""
+    t = _sheet_template(tid)
+    if file is not None and file.filename:
+        raw = await file.read(sheets.MAX_SHEET + 1)
+        if len(raw) > sheets.MAX_SHEET:
+            raise HTTPException(413, "The sheet is too big (1 MB at most)")
+        for enc in ("utf-8-sig", "cp1252"):
+            try:
+                text = raw.decode(enc)
+                break
+            except UnicodeDecodeError:
+                continue
+    try:
+        parsed = sheets.as_list(sheets.parse(text), sheets.columns(t))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    old = sheets.load(tid)
+    s = {**parsed, "mapping": sheets.suggest_mapping(sheets.columns(t), parsed["header"], old["mapping"]), "made": {}}
+    sheets.save(tid, s)
+    return _sheet_view(t, s)
+
+
+@app.put("/api/templates/{tid}/sheet")
+def edit_sheet(tid: str, body: SheetIn):
+    """Change cells (or use a fitted text) and which sheet column fills each template column."""
+    t = _sheet_template(tid)
+    s = sheets.load(tid)
+    if body.rows is not None:
+        width = len(s["header"])
+        if any(len(r) != width or any(len(c) > sheets.MAX_CELL for c in r) for r in body.rows):
+            raise HTTPException(400, "Every row needs one cell per column")
+        s["rows"] = [[c.strip() for c in r] for r in body.rows]
+        s["made"] = {k: v for k, v in s["made"].items() if int(k) < len(s["rows"])}
+    if body.mapping is not None:
+        names = {c["name"] for c in sheets.columns(t)}
+        s["mapping"] = {k: v for k, v in body.mapping.items() if k in names and (v in s["header"] or v == "")}
+    sheets.save(tid, s)
+    return _sheet_view(t, s)
+
+
+@app.put("/api/templates/{tid}/columns")
+def edit_columns(tid: str, body: ColumnsIn):
+    """Rename the template's columns, choose text or number, what each fills, an image everywhere it appears."""
+    t = _sheet_template(tid)
+    try:
+        cols = sheets.clean_columns(t, body.columns)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    old = {c["to"]: c["name"] for c in sheets.columns(t)}
+    s = sheets.load(tid)
+    renamed = {c["name"]: s["mapping"].get(old.get(c["to"], ""), "") for c in cols}
+    t["columns"] = cols
+    templates._save(t)
+    s["mapping"] = sheets.suggest_mapping(cols, s["header"], {k: v for k, v in renamed.items() if v})
+    sheets.save(tid, s)
+    return _sheet_view(t, s)
+
+
+@app.post("/api/templates/{tid}/sheet/images")
+async def sheet_images(tid: str, files: list[UploadFile] = File(...)):
+    """Images for the sheet's image cells: a cell holding a file's name uses it."""
+    t = _sheet_template(tid)
+    added, failed = [], []
+    for f in files[:60]:
+        data = await f.read(sheets.MAX_IMAGE_BYTES + 1)
+        try:
+            added.append(sheets.add_upload(tid, f.filename or "image", data))
+        except sheets.CellError as e:
+            failed.append({"name": f.filename, "message": e.key, "vars": e.vars})
+    return {**_sheet_view(t), "added": added, "failed": failed}
+
+
+@app.get("/api/templates/{tid}/sheet/images/{file}")
+def sheet_image(tid: str, file: str):
+    _template(tid)
+    try:
+        f = sheets.image_path(tid, file)
+    except ValueError:
+        raise HTTPException(404)
+    if not f.exists():
+        raise HTTPException(404)
+    return FileResponse(f)
+
+
+@app.post("/api/templates/{tid}/sheet/check")
+async def check_sheet(tid: str):
+    """Check every row, downloading the images its links point to."""
+    t = _sheet_template(tid)
+    return await asyncio.to_thread(_sheet_view, t, None, True)
+
+
+_previews: dict[str, asyncio.Lock] = {}
+
+
+def _preview_root(tid: str) -> Path:
+    return templates._dir(tid) / "sheet" / "preview"
+
+
+@app.post("/api/templates/{tid}/sheet/preview")
+async def preview_sheet_row(tid: str, body: SheetPreviewIn):
+    """One row placed into the template (texts fitted, images in) and checked for layout and readability with
+    HyperFrames, against the template's own check — without recording a voice or rendering."""
+    t = _sheet_template(tid)
+    s = sheets.load(tid)
+    if body.row >= len(s["rows"]):
+        raise HTTPException(400, "That row isn't in the sheet")
+    if motion.status()["code"] != "ready":
+        raise HTTPException(400, "Install Claude Motion first (Connections → Claude Motion)")
+    cols, row = sheets.columns(t), s["rows"][body.row]
+    problems = await asyncio.to_thread(sheets.check_row, t, cols, s["mapping"], s["header"], row, tid, True)
+    vals = sheets.values(t, cols, s["mapping"], s["header"], row, tid)
+    lock = _previews.setdefault(tid, asyncio.Lock())
+    async with lock:
+        root = _preview_root(tid)
+        shutil.rmtree(root, ignore_errors=True)
+        shutil.copytree(templates.project(tid), root, symlinks=True)
+        data = {**templates.from_row(t, vals), "media": vals["media"]}
+        try:
+            templates.place(root, t, data, sheets.images_dir(tid))
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        try:
+            issues = templates.check_issues(t, await motion.check(root), data, root)
+        except RuntimeError as e:
+            raise HTTPException(500, str(e))
+    return {"row": body.row, "issues": issues, "problems": problems, "title": vals["topic"],
+            "player": f"https://cdn.jsdelivr.net/npm/@hyperframes/player@{motion.HF_VERSION}/dist/hyperframes-player.global.js"}
+
+
+@app.get("/api/templates/{tid}/sheet/preview/files/{path:path}")
+def sheet_preview_file(tid: str, path: str):
+    """The previewed row's HyperFrames project, for the preview player."""
+    _template(tid)
+    root = _preview_root(tid).resolve()
+    f = (root / path).resolve()
+    if not f.is_relative_to(root) or not f.is_file() or f.relative_to(root).parts[0] in (".autoclip", ".claude", "renders"):
+        raise HTTPException(404)
+    if f.suffix == ".html":
+        src = f.read_text(encoding="utf-8")
+        if f == root / "index.html":  # the captions are still the template's words (no voice yet): leave them out
+            src = re.sub(r'<div\b[^>]*data-composition-id="captions"[^>]*>\s*</div>', "", src)
+        return Response(src, media_type="text/html", headers={"Cache-Control": "no-store"})
+    return FileResponse(f)
+
+
+@app.post("/api/templates/{tid}/sheet/make")
+async def make_sheet_episodes(tid: str, body: SheetMakeIn):
+    """One episode per row, made one after another. A row made before is made again (a new version of the same
+    video). A row whose narrations are all in the sheet needs no Claude call."""
+    t = _sheet_template(tid)
+    s = sheets.load(tid)
+    cols = sheets.columns(t)
+    if not s["rows"]:
+        raise HTTPException(400, "Paste or upload a sheet first")
+    if errs := [p for p in sheets.sheet_problems(t, cols, s["mapping"], s["header"]) if p["level"] == "error"]:
+        raise HTTPException(400, errs[0]["message"].format(**errs[0].get("vars", {})))
+    picked = sorted(set(body.rows)) or list(range(len(s["rows"])))
+    if any(not 0 <= i < len(s["rows"]) for i in picked):
+        raise HTTPException(400, "That row isn't in the sheet")
+    if body.workspace_id and not db.get_workspace(body.workspace_id):
+        raise HTTPException(400, "That project no longer exists")
+    rows = {}
+    for i in picked:
+        found = await asyncio.to_thread(sheets.check_row, t, cols, s["mapping"], s["header"], s["rows"][i], tid, True)
+        if bad := next((p for p in found if p["level"] == "error"), None):
+            raise HTTPException(400, f"Row {i + 1}, {bad['column']}: " + bad["message"].format(**bad.get("vars", {})))
+        rows[i] = sheets.values(t, cols, s["mapping"], s["header"], s["rows"][i], tid)
+        if (old := db.get_project(s["made"].get(str(i)) or "")) and old["status"] in BUSY:
+            raise HTTPException(409, f"Row {i + 1} is still being made")
+    if any(sheets.needs_claude(t, v, body.mode) for v in rows.values()):
+        _require_setup()
+    for i, vals in rows.items():
+        req = {**_episode_request(t, vals["topic"] or f"{t['name']} {i + 1}", body.mode), "row": vals, "sheet_row": i}
+        p = db.get_project(s["made"].get(str(i)) or "")
+        if p:
+            db.update_project(p["id"], request=req, status="queued", progress=0, error=None)
+        else:
+            p = db.create_project(req, body.workspace_id)
+        dest = render.project_dir(p["id"]) / "sheet"
+        dest.mkdir(parents=True, exist_ok=True)
+        for items in vals["media"].values():
+            for m in items.values():
+                shutil.copyfile(sheets.image_path(tid, m["file"]), dest / m["file"])
+        s["made"][str(i)] = p["id"]
+        pipeline.start(p["id"])
+    sheets.save(tid, s)
+    return _sheet_view(t, s)
+
+
+@app.get("/api/templates/{tid}/export")
+async def export_template(tid: str, licence: str = "", credit: str = "", url: str = ""):
+    """The template as a `.autoclip-template` file to share (its project, preview and a manifest)."""
+    _template(tid)
+    try:
+        f = await template_files.export(tid, licence, credit, url)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return FileResponse(f, media_type="application/zip", filename=f.name)
+
+
+@app.post("/api/templates/import")
+async def import_template(file: UploadFile = File(...)):
+    """Add a template from a `.autoclip-template` file: checked, then ready to use (no Claude call)."""
+    data = await file.read(template_files.MAX_FILE + 1)
+    try:
+        t = await asyncio.to_thread(template_files.import_bytes, data)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return _with_counts(t)
+
+
+@app.get("/api/gallery")
+def template_gallery():
+    return template_files.gallery()
+
+
+@app.get("/api/gallery/{gid}/poster.jpg")
+def gallery_poster(gid: str):
+    try:
+        return FileResponse(template_files.gallery_poster(gid), media_type="image/jpeg")
+    except ValueError:
+        raise HTTPException(404)
+
+
+@app.post("/api/gallery/{gid}/use")
+async def use_gallery_template(gid: str):
+    """“Use this template”: a copy of a gallery template among yours."""
+    try:
+        t = await asyncio.to_thread(template_files.use, gid)
+    except ValueError as e:
+        raise HTTPException(404 if "Unknown" in str(e) else 400, str(e))
+    return _with_counts(t)
 
 
 # ------------------------------------------------------------------ references: other videos studied for their format

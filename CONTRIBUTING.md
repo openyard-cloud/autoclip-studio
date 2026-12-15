@@ -57,6 +57,7 @@ Write the subject in the imperative, ≤ 72 characters ("Add music library", "Fi
 - **A language**: copy `static/locales/vi.json` to `static/locales/<code>.json`, translate the values, and add the language to the switcher in `static/index.html`.
 - **A visual style**: add a folder under `app/assets/styles/<source>/<id>/` with `style.json` (see the FrameJam ones for the fields) and a `poster.jpg`; include the license if it comes from another project.
 - **A video type (playbook)**: add `app/assets/playbooks/autoclip/<id>/` with `playbook.json` and a short `SKILL.md` recipe (hook, beats, pacing, ending).
+- **A template for the gallery**: make a template in AutoClip, choose **Export** (pick a licence and add your credit), and add the file as `examples/templates/<id>.autoclip-template` with a poster `examples/templates/<id>.jpg` (about 360×640, under 50 KB). Keep it small (a few MB at most), use only fonts, images and sounds you may share, name its columns clearly, and add a short CSV example of a few rows to `examples/` if it helps. Reviewers open the template's HTML before merging: it runs in everyone's AutoClip.
 
 ## Reporting bugs and security issues
 

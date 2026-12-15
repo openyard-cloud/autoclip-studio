@@ -241,11 +241,42 @@ Reply with JSON:
 Only list the "fill" and "redraw" scenes."""
 
 
-def _episode_block(s: dict) -> str:
-    slots = "\n".join(f"    slot {sl['index']} ({sl['label']}): was \"{sl['original']}\" · max {sl['max_chars']} chars"
+def _episode_block(s: dict, given: dict | None = None) -> str:
+    """A scene for Claude; what a sheet of episodes already gives is marked to keep as it is."""
+    texts = ((given or {}).get("texts") or {}).get(s["id"]) or {}
+    told = ((given or {}).get("narration") or {}).get(s["id"])
+    slots = "\n".join(f"    slot {sl['index']} ({sl['label']}): given, keep exactly: \"{texts[str(sl['index'])]}\""
+                      if str(sl["index"]) in texts else
+                      f"    slot {sl['index']} ({sl['label']}): was \"{sl['original']}\" · max {sl['max_chars']} chars"
                       f"{' · UPPERCASE' if sl['case'] == 'upper' else ''}" for sl in s["slots"]) or "    (no text slots)"
-    return (f"## {s['id']} — {s['kind']}: {s['purpose']}\n  narration was ({s['words']} words): {s['narration']}\n"
-            f"  texts:\n{slots}")
+    narration = (f"  narration given, keep exactly: {told}" if told else
+                 f"  narration was ({s['words']} words): {s['narration']}")
+    return f"## {s['id']} — {s['kind']}: {s['purpose']}\n{narration}\n  texts:\n{slots}"
+
+
+def with_given(t: dict, data: dict, given: dict | None) -> dict:
+    """Claude's episode with what the sheet gives put back in, word for word."""
+    if not given:
+        return data
+    got = {e.get("id"): e for e in data.get("scenes", []) if isinstance(e, dict)}
+    scenes = []
+    for s in t["scenes"]:
+        if s["kind"] == "fixed":
+            continue
+        e = dict(got.get(s["id"]) or {"id": s["id"]})
+        texts = {**(e.get("texts") if isinstance(e.get("texts"), dict) else {}), **(given["texts"].get(s["id"]) or {})}
+        e["texts"] = texts
+        if given["narration"].get(s["id"]):
+            e["narration"] = given["narration"][s["id"]]
+        scenes.append(e)
+    return {**data, "scenes": scenes, **({"title": given["title"]} if given.get("title") else {})}
+
+
+def from_row(t: dict, given: dict) -> dict:
+    """An episode whose narrations and texts all come from a sheet: no Claude call."""
+    scenes = [{"id": s["id"], "narration": given["narration"].get(s["id"], ""), "texts": given["texts"].get(s["id"]) or {}}
+              for s in t["scenes"] if s["kind"] != "fixed"]
+    return {"title": given.get("topic") or "", "scenes": scenes}
 
 
 def _check_episode(t: dict, data: dict) -> list[str]:
@@ -272,22 +303,24 @@ def _check_episode(t: dict, data: dict) -> list[str]:
     return problems
 
 
-async def write_episode(t: dict, brief: str, project_id: str, notes: str = "") -> dict:
+async def write_episode(t: dict, brief: str, project_id: str, notes: str = "", given: dict | None = None) -> dict:
     """Claude writes the episode; one more try with the problems listed when it doesn't fit. `notes`: the project's
-    instructions (audience, call to action, words to avoid)."""
+    instructions (audience, call to action, words to avoid). `given`: what a sheet of episodes already says (texts,
+    narrations), kept word for word."""
     prompt = EPISODE_PROMPT.format(name=t["name"], summary=t.get("summary", ""), language=t["language"],
                                    example=t["example"], brief=brief.strip(),
-                                   scenes="\n\n".join(_episode_block(s) for s in t["scenes"] if s["kind"] != "fixed"))
+                                   scenes="\n\n".join(_episode_block(s, given) for s in t["scenes"] if s["kind"] != "fixed"))
     if notes.strip():
         prompt = prompt.replace("\nWrite it scene by scene.", f"\nProject instructions: {notes.strip()[:1500]}\n\nWrite it scene by scene.", 1)
-    data = await claude.ask_json(prompt, EPISODE_SYSTEM, kind="episode", project_id=project_id, effort="low")
+    data = with_given(t, await claude.ask_json(prompt, EPISODE_SYSTEM, kind="episode", project_id=project_id, effort="low"), given)
     problems = _check_episode(t, data)
     if problems:
         log.info("episode %s: first draft doesn't fit: %s", project_id, "; ".join(problems))
         retry = prompt + "\n\nYour last answer did not fit:\n- " + "\n- ".join(problems) + \
             "\nWrite it again so every scene fits."
         try:
-            again = await claude.ask_json(retry, EPISODE_SYSTEM, kind="episode", project_id=project_id, effort="low")
+            again = with_given(t, await claude.ask_json(retry, EPISODE_SYSTEM, kind="episode", project_id=project_id,
+                                                        effort="low"), given)
         except RuntimeError:  # keep the first draft when it has every scene (lengths are fitted below)
             log.warning("episode %s: the second draft failed", project_id, exc_info=True)
             again = None
@@ -360,18 +393,10 @@ async def _node(root: Path, *args: str):
     await motion._run([shutil.which("node"), str(scripts / args[0]), *args[1:]], root, motion._env(), timeout=600)
 
 
-async def build(t: dict, pid: str, data: dict, req: dict, brand: dict | None, report) -> Path:
-    """Copy the template's project into the episode, put in its texts and narration, record the voice and re-time
-    the video with the workflow's scripts. Returns the episode's project folder (not rendered yet)."""
-    root = motion.project_root(pid)
-    shutil.rmtree(root, ignore_errors=True)
-    root.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(project(t["id"]), root, symlinks=True)
-    old = {s["id"]: s for s in design.scenes(root)}
-    root_dur = {sid: _root_duration(root / s["src"], sid) for sid, s in old.items()}
+def place(root: Path, t: dict, data: dict, images: Path | None = None):
+    """Put an episode's texts (fitted to their slots) and, from a sheet, its images into a copy of the template's
+    project. `data["media"]`: {scene: {index: {file, everywhere}}}, the files in `images`."""
     got = {s.get("id"): s for s in data.get("scenes", []) if isinstance(s, dict)}
-    lines, narration = [], {}
-    report(30, "Writing the texts")
     for s in t["scenes"]:
         e = got.get(s["id"])
         if s["kind"] == "fixed" or not e:
@@ -383,6 +408,30 @@ async def build(t: dict, pid: str, data: dict, req: dict, brand: dict | None, re
             if v := str(texts.get(str(sl["index"])) or "").strip():
                 src = design.set_text(src, sl["index"], _fit(v, sl))
         path.write_text(src, encoding="utf-8")
+    for sid, items in (data.get("media") or {}).items():
+        for i, m in sorted(items.items(), key=lambda x: int(x[0])):
+            f = images / m["file"]
+            design.replace_media(root, sid, int(i), f.read_bytes(), f.name, "cover", bool(m.get("everywhere")), undo=False)
+
+
+async def build(t: dict, pid: str, data: dict, req: dict, brand: dict | None, report, images: Path | None = None) -> Path:
+    """Copy the template's project into the episode, put in its texts (and a sheet's images) and narration, record
+    the voice and re-time the video with the workflow's scripts. Returns the episode's project folder (not rendered
+    yet)."""
+    root = motion.project_root(pid)
+    shutil.rmtree(root, ignore_errors=True)
+    root.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(project(t["id"]), root, symlinks=True)
+    old = {s["id"]: s for s in design.scenes(root)}
+    root_dur = {sid: _root_duration(root / s["src"], sid) for sid, s in old.items()}
+    got = {s.get("id"): s for s in data.get("scenes", []) if isinstance(s, dict)}
+    lines, narration = [], {}
+    report(30, "Writing the texts")
+    place(root, t, data, images)
+    for s in t["scenes"]:
+        e = got.get(s["id"])
+        if s["kind"] == "fixed" or not e:
+            continue
         text = " ".join(str(e.get("narration") or "").split())
         if text:
             lines.append({"frame": s["frame"], "text": text})
@@ -428,7 +477,9 @@ def _stretch(path: Path, was: float, now: float):
 def redraw_instruction(t: dict, data: dict) -> str | None:
     """The Claude Motion edit for an episode's "redraw" scenes, or None when it has none."""
     got = {s.get("id"): s for s in data.get("scenes", []) if isinstance(s, dict)}
+    subjects = data.get("subject") or {}
     parts = [f"- {s['id']} ({s['purpose']}): now says “{got.get(s['id'], {}).get('narration', '')}”"
+             + (f"; draw: {subjects[s['id']]}" if subjects.get(s["id"]) else "")
              for s in t["scenes"] if s["kind"] == "redraw"]
     if not parts:
         return None
@@ -440,10 +491,54 @@ def redraw_instruction(t: dict, data: dict) -> str | None:
             "are; do not call the voiceover tool and do not re-assemble the timing.")
 
 
-def check_issues(t: dict, report: dict) -> list[dict]:
-    """The episode's check findings that the template didn't have."""
+def check_issues(t: dict, report: dict, data: dict | None = None, root: Path | None = None) -> list[dict]:
+    """The episode's check findings that the template didn't have. With the episode's texts (`data`), a finding the
+    template had on a slot's text is the same finding on the new text. With the episode's project (`root`), a minor
+    ("info") layout finding during a transition the template also had one in, or on a Fixed scene's own text, is not
+    new either: the check samples slightly different moments once the scenes' lengths change."""
     known = {i["key"] for i in t.get("baseline") or []}
-    return design.diff_issues(design.issues(report), known)
+    got = {e.get("id"): e for e in (data or {}).get("scenes", []) if isinstance(e, dict)}
+    changed = []
+    for s in t.get("scenes") or []:
+        texts = (got.get(s["id"]) or {}).get("texts")
+        for sl in s["slots"] if isinstance(texts, dict) else []:
+            if v := str(texts.get(str(sl["index"])) or "").strip():
+                changed.append({"old": sl["original"], "new": _fit(v, sl)})
+    found = design.diff_issues(design.issues(report), design.carried_keys(known, changed))
+    if root is None:
+        return found
+    try:
+        mine, theirs = _cuts(root), _cuts(project(t["id"]))
+        fixed = {s["id"] for s in t.get("scenes") or [] if s["kind"] == "fixed"}
+        kept = [x for s in design.scenes(project(t["id"])) if s["id"] in fixed for x in s["texts"]]
+    except (OSError, ValueError):
+        return found
+    noisy = {(_code(i), k) for i in t.get("baseline") or [] if i.get("severity") == "info"
+             for k in [_near(theirs, i.get("time"))] if k is not None}
+
+    def same(i: dict) -> bool:
+        if i.get("severity") != "info":
+            return False
+        if i.get("text") and any(i["text"] in x for x in kept):  # a Fixed scene's own text: only the moment differs
+            return True
+        k = _near(mine, i.get("time"))
+        return k is not None and (_code(i), k) in noisy
+    return [i for i in found if not same(i)]
+
+
+def _cuts(root: Path) -> list[float]:
+    """When each scene after the first starts: where the transitions are."""
+    return [s["start"] for s in design.scenes(root)[1:]]
+
+
+def _near(cuts: list[float], time, within: float = 0.6) -> int | None:
+    if not isinstance(time, (int, float)):
+        return None
+    return next((k for k, c in enumerate(cuts) if abs(time - c) <= within), None)
+
+
+def _code(issue: dict) -> str:
+    return ":".join(str(issue.get("key", "")).split(":")[:2])
 
 
 async def wait_ready(tid: str, timeout: float = 600):

@@ -424,15 +424,7 @@ def flagged(changed: list[dict], issues: list[dict]) -> list[dict]:
     return [c for c in changed if any(w and w in c["new"].lower() for w in words)]
 
 
-def translated_keys(keys: set[str], changed: list[dict]) -> set[str]:
-    """The original's check findings as the dub's would name them: a finding is keyed by its text, so the same
-    finding on a translated text (a title sliding out in the same transition) isn't new."""
-    out = set(keys)
-    for k in keys:
-        for c in changed:
-            if c["old"] and c["old"] in k:
-                out.add(k.replace(c["old"], c["new"]))
-    return out
+translated_keys = design.carried_keys  # the original's findings, named after the translated texts
 
 
 # ------------------------------------------------------------------ the scenes to translate

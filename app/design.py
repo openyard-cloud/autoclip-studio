@@ -153,8 +153,10 @@ def _root_path(value: str) -> str | None:
     return re.sub(r"^(\.\./)+", "", value.split("?")[0].split("#")[0]) or None
 
 
-def replace_media(root: Path, scene_id: str, i: int, data: bytes, filename: str, fit: str, everywhere: bool):
-    """Put an uploaded file in place of one image or video (or of every use of the same file)."""
+def replace_media(root: Path, scene_id: str, i: int, data: bytes, filename: str, fit: str, everywhere: bool,
+                  undo: bool = True):
+    """Put an uploaded file in place of one image or video (or of every use of the same file). `undo`: keep a step
+    to undo (a Design tab edit; not when an episode is built from a sheet)."""
     path = root / _scene(root, scene_id)["src"]
     src = path.read_text(encoding="utf-8")
     items = _media(src)
@@ -169,7 +171,8 @@ def replace_media(root: Path, scene_id: str, i: int, data: bytes, filename: str,
     (root / "assets" / "edits" / name).write_bytes(data)
     new = ("../../" if item["value"].startswith("../") else "") + f"assets/edits/{name}"
     old = item["value"]
-    _before(root)
+    if undo:
+        _before(root)
     for f in (_files(root) if everywhere else [path]):
         text = f.read_text(encoding="utf-8")
         done = []
@@ -690,6 +693,17 @@ def diff_issues(found: list[dict], known: set[str]) -> list[dict]:
             same["text"] = f"{same['text']} {i['text']}" if same.get("text") else i["text"]
         else:
             out.append(i)
+    return out
+
+
+def carried_keys(keys: set[str], changed: list[dict]) -> set[str]:
+    """Check findings named after texts that changed ({old, new}): a finding is keyed by its text, so the same
+    finding on the new text (a title sliding out in the same transition) isn't new."""
+    out = set(keys)
+    for k in keys:
+        for c in changed:
+            if c["old"] and c["old"] in k:
+                out.add(k.replace(c["old"], c["new"]))
     return out
 
 
