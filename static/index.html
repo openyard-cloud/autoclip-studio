@@ -125,6 +125,7 @@
   .tabs { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:16px; overflow-x:auto; }
   .tabs a { padding:9px 12px; text-decoration:none; color:var(--text-2); font-weight:600; border-bottom:2px solid transparent; margin-bottom:-1px; white-space:nowrap; }
   .tabs a.on { color:var(--text); border-color:var(--accent); }
+  @media (max-width: 560px) { .tabs { gap:0; } .tabs a { padding:9px 7px; } }  /* a project's five tabs fit a 360px phone */
   .empty { text-align:center; padding:36px 16px; color:var(--text-2); }
   .empty h2 { color:var(--text); margin-bottom:6px; }
 
@@ -202,7 +203,9 @@
   /* editor */
   .editor { display:grid; grid-template-columns:minmax(260px, 340px) 1fr; gap:20px; align-items:start; }
   .editor .left { position:sticky; top:20px; }
-  @media (max-width: 860px) { .editor { grid-template-columns:1fr; } .editor .left { position:static; } }
+  /* One column until both fit: a 1fr track can't shrink below its widest unbreakable content (the tabs), which made
+     the page wider than the window. minmax(0, 1fr) lets it shrink. */
+  @media (max-width: 1000px) { .editor { grid-template-columns:minmax(0, 1fr); } .editor .left { position:static; } }
   .player { width:100%; background:#000; border-radius:10px; display:block; max-height:62vh; }
   .versions { display:flex; flex-direction:column; gap:2px; margin-top:12px; }
   .ver { display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:8px; cursor:pointer; font-size:13px; }
