@@ -919,6 +919,30 @@ def dubs_root(pid: str, lang: str) -> Path:
     return render.project_dir(pid) / "dubs" / lang
 
 
+def _translation_file(pid: str, lang: str) -> Path:
+    return render.project_dir(pid) / "dubs" / f"{lang}.translation.json"
+
+
+def _kept_translation(pid: str, lang: str, key: dict) -> tuple[dict, list[str]] | None:
+    """The translation of a dub that failed after it (the voice, the render), when the same texts are dubbed again:
+    trying again doesn't pay for the same Claude call twice."""
+    try:
+        kept = json.loads(_translation_file(pid, lang).read_text())
+    except (OSError, ValueError):
+        return None
+    if kept.get("key") != key:
+        return None
+    result = {sid: {"narration": r["narration"], "texts": {int(i): t for i, t in r["texts"].items()}}
+              for sid, r in kept["result"].items()}
+    return result, kept.get("missed") or []
+
+
+def _keep_translation(pid: str, lang: str, key: dict, result: dict, missed: list[str]):
+    path = _translation_file(pid, lang)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"key": key, "result": result, "missed": missed}, ensure_ascii=False))
+
+
 def _dub(p: dict, lang: str | None) -> dict | None:
     """The project's newest dub in a language (its code)."""
     return next((v for v in reversed(_extra(p)["versions"]) if v.get("of") and v.get("dub") == lang
@@ -968,8 +992,14 @@ async def make_dub(pid: str, language: str, voice: str = "", model: str | None =
         motion_dub = is_motion(p)
         lines = dub.motion_lines(motion.project_root(pid)) if motion_dub else dub.quick_lines(p["timeline"])
         step(0, 3, "Claude is translating")
-        activity.add(pid, f"Claude is translating the narration and on-screen texts into {language}")
-        result, missed = await dub.translate(lines, source, language, pid, model)
+        key = json.loads(json.dumps({"lines": lines, "from": source, "to": language, "model": model or dub.MODEL}))
+        if (kept := _kept_translation(pid, lang, key)):
+            result, missed = kept
+            activity.add(pid, f"Using the {language} translation from the last try (no new Claude call)")
+        else:
+            activity.add(pid, f"Claude is translating the narration and on-screen texts into {language}")
+            result, missed = await dub.translate(lines, source, language, pid, model)
+            _keep_translation(pid, lang, key, result, missed)  # until the dub is made
         if missed:
             activity.add(pid, f"Kept {len(missed)} text(s) as they were: Claude left them out", "warn")
         info = {"language": language, "voice": voice, "calls": dub.CALLS}
@@ -993,6 +1023,7 @@ async def make_dub(pid: str, language: str, voice: str = "", model: str | None =
             log.warning("dub post copy failed for %s", pid, exc_info=True)
             activity.add(pid, f"Couldn't write the caption in {language}: {str(e)[:160]}", "warn")
         _save_derived(pid, out, base, {"dub": lang}, f"Dub of v{base['version']}", info)
+        _translation_file(pid, lang).unlink(missing_ok=True)  # made: dubbing it again asks Claude for a new one
         activity.add(pid, f"The {language} dub is ready", "done")
         db.update_project(pid, status="ready", progress=100, error=None)
     except asyncio.CancelledError:

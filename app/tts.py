@@ -138,16 +138,21 @@ async def _eleven(text: str, language: str, rate: float, dest: Path, voice_id: s
     raise RuntimeError(last or "ElevenLabs failed")
 
 
+EDGE_TRIES = 6
+EDGE_WAIT = 2.0  # seconds before the 2nd try, doubled before each next one (2, 4, 8, 16, 32: about a minute)
+
+
 async def _edge(text: str, voice: str, rate: float, dest: Path) -> list[list]:
-    # Microsoft's endpoint now and then answers with no audio (or closes before it); another try a moment later
-    # almost always works. A dub records every line again, so it gets three.
-    for attempt in range(3):
+    # Microsoft's endpoint now and then answers with no audio (or closes before it). For some voices it does so for
+    # several requests in a row (vi-VN-HoaiMyNeural failed for 20–30 seconds at a time in a test), so a quick retry
+    # isn't enough: wait longer each time. A dub records every line again, after its translation is paid for.
+    for attempt in range(EDGE_TRIES):
         try:
             return await _edge_once(text, voice, rate, dest)
         except edge_tts.exceptions.NoAudioReceived:
-            if attempt == 2:
+            if attempt == EDGE_TRIES - 1:
                 raise
-            await asyncio.sleep(1.5 * (attempt + 1))
+            await asyncio.sleep(EDGE_WAIT * 2 ** attempt)
 
 
 async def _edge_once(text: str, voice: str, rate: float, dest: Path) -> list[list]:
