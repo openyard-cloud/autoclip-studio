@@ -62,6 +62,33 @@ def test_translate_is_one_small_call_on_the_light_model(monkeypatch):
     assert calls == [{"kind": "dub", "project_id": "p1", "model": "haiku", "effort": "low"}]
 
 
+# ------------------------------------------------------------------ the free voice
+
+def test_free_voice_waits_longer_each_time_the_service_sends_no_audio(monkeypatch, tmp_path):
+    import edge_tts
+    from app import tts
+    tries, waits = [], []
+
+    async def once(text, voice, rate, dest):
+        tries.append(voice)
+        if len(tries) < 4:  # the service closes the connection three times running, then answers
+            raise edge_tts.exceptions.ConnectionClosedBeforeAudio("closed", close_code=1006)
+        return [[0.0, 0.4, "Xin"]]
+
+    async def sleep(s):
+        waits.append(s)
+    monkeypatch.setattr(tts, "_edge_once", once)
+    monkeypatch.setattr(tts.asyncio, "sleep", sleep)
+    assert asyncio.run(tts._edge("Xin chào", "vi-VN-HoaiMyNeural", 1.0, tmp_path / "a.mp3")) == [[0.0, 0.4, "Xin"]]
+    assert waits == [2.0, 4.0, 8.0]
+
+    tries.clear(), waits.clear()
+    monkeypatch.setattr(tts, "EDGE_TRIES", 3)
+    with pytest.raises(edge_tts.exceptions.NoAudioReceived):  # still nothing after the last try: the error goes up
+        asyncio.run(tts._edge("Xin chào", "vi-VN-HoaiMyNeural", 1.0, tmp_path / "a.mp3"))
+    assert len(tries) == 3 and waits == [2.0, 4.0]
+
+
 # ------------------------------------------------------------------ timing
 
 def test_a_line_that_fits_changes_nothing():
@@ -335,6 +362,39 @@ def test_a_failed_translation_leaves_the_project_as_it_was(monkeypatch):
     p = db.get_project(p["id"])
     assert len(p["extra"]["versions"]) == 1 and p["status"] == "ready" and "no narration" in p["error"]
     assert pipeline.DUB_JOBS.get(p["id"]) is None
+
+
+def test_a_dub_that_fails_after_the_translation_reuses_it_when_tried_again(monkeypatch):
+    p = _quick_project()
+    calls, renders = [], []
+
+    async def fake_claude(prompt, system=None, **kw):
+        calls.append(kw["kind"])
+        if kw["kind"] == "dub":
+            return {"scenes": [{"id": "s1", "narration": "Sleep refreshes your brain."}]}
+        return {"title": "Sleep", "description": "Why sleep matters.", "hashtags": ["sleep"]}
+
+    async def fake_render(pid, tl, out, on_progress):
+        renders.append(tl["scenes"][0]["text"])
+        if len(renders) == 1:
+            raise RuntimeError("The service closed the connection before sending any audio")  # the voice failed
+        out.write_bytes(b"dub")
+        return tl
+
+    async def thumb(path):
+        return path
+    monkeypatch.setattr(claude, "ask_json", fake_claude)
+    monkeypatch.setattr(render, "render_timeline", fake_render)
+    monkeypatch.setattr(render, "thumbnail", thumb)
+    asyncio.run(pipeline.make_dub(p["id"], "English", ""))
+    assert "closed the connection" in db.get_project(p["id"])["error"] and calls == ["dub"]
+    assert pipeline._translation_file(p["id"], "en").exists()
+
+    asyncio.run(pipeline.make_dub(p["id"], "English", ""))  # tried again: the same translation, no new Claude call
+    p = db.get_project(p["id"])
+    assert calls == ["dub", "post"] and p["error"] is None
+    assert renders == ["Sleep refreshes your brain."] * 2 and p["extra"]["versions"][-1]["dub"] == "en"
+    assert not pipeline._translation_file(p["id"], "en").exists()  # made: a later dub asks Claude again
 
 
 def test_api_checks_the_language_and_saves_a_dubs_caption(monkeypatch):

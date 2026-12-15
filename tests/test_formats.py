@@ -121,6 +121,11 @@ def test_ground_finds_the_full_bleed_background(motion_project):
     assert formats.ground(nested, PORTRAIT) is None  # fills its panel, not the scene
     top = root.format('<img src="a.png"><div class="clip bg"></div>', "#root .bg { inset: 0; background: #123456 }")
     assert formats.ground(top, PORTRAIT) == {"selector": "#root .bg", "background": "#123456"}
+    by_attr = root.format('<div id="f01-bg" class="clip"></div>', '[id="f01-bg"] { position: absolute; inset: 0; '
+                          'z-index: 0; background: #0A0B0E; }')  # written this way by Claude in a real video
+    assert formats.ground(by_attr, PORTRAIT) == {"selector": '[id="f01-bg"]', "background": "#0A0B0E"}
+    assert formats.ground(by_attr.replace('[id="f01-bg"]', "[class~='clip']"), PORTRAIT)["background"] == "#0A0B0E"
+    assert formats.ground(by_attr.replace('[id="f01-bg"]', '[id^="f01"]'), PORTRAIT) is None  # not a plain id match
 
 
 def test_build_makes_a_fitted_copy_and_leaves_the_original(motion_project, tmp_path):
