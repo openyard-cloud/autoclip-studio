@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 import edge_tts
 
-from . import activity, audio, brands, channels, claude, compose, context, covers, db, design, editor, formats, leftovers, localvoice, playbooks, styles, motion, pipeline, references, render, settings, templates, tts, usage
+from . import activity, audio, brands, channels, claude, compose, context, covers, db, design, dub, editor, formats, leftovers, localvoice, playbooks, styles, motion, pipeline, references, render, settings, templates, tts, usage
 from .config import DATA_DIR, ROOT, VIDEOS_DIR
 
 logging.basicConfig(level=logging.INFO)
@@ -330,9 +330,9 @@ async def export_edit(pid: str):
 
 
 @app.post("/api/projects/{pid}/layers")
-async def export_layers(pid: str, format: str | None = None):
+async def export_layers(pid: str, format: str | None = None, dub: str | None = None):
     """Export the video as separate layers (scenes, transparent captions, audio stems, SRT, FCPXML) in a ZIP; with
-    `format`, its copy in that format."""
+    `format`, its copy in that format; with `dub` (a language code), its dub in that language."""
     p = _project(pid)
     if p["status"] in BUSY:
         raise HTTPException(409, "This video is busy")
@@ -341,6 +341,11 @@ async def export_layers(pid: str, format: str | None = None):
             raise HTTPException(404, "Make the video in that format first")
         if pipeline.is_motion(p) and not (pipeline.formats_root(pid, format) / "index.html").exists():
             raise HTTPException(409, "Make that format again first — its project is no longer on this computer")
+    elif dub:
+        if not pipeline._dub(p, dub):
+            raise HTTPException(404, "Dub the video into that language first")
+        if pipeline.is_motion(p) and not (pipeline.dubs_root(pid, dub) / "index.html").exists():
+            raise HTTPException(409, "Make that dub again first — its project is no longer on this computer")
     elif not pipeline.layers_base(p):
         raise HTTPException(400, "Render the video first")
     elif pipeline.is_motion(p) and design.dirty(motion.project_root(pid)):
@@ -348,7 +353,7 @@ async def export_layers(pid: str, format: str | None = None):
 
     async def job():
         try:
-            await pipeline.export_layers(pid, format)
+            await pipeline.export_layers(pid, format, None if format else dub)
         except Exception as e:
             pipeline._fail(pid, e, status="ready")
     pipeline.spawn(pid, job())
@@ -389,6 +394,43 @@ async def make_formats(pid: str, body: FormatsIn):
             _require_setup()
     db.update_project(pid, status="queued", progress=0, error=None)
     pipeline.spawn(pid, pipeline.make_formats(pid, wanted, body.relayout))
+    return db.get_project(pid)
+
+
+# ------------------------------------------------------------------ dubs: the video in another language
+
+class DubIn(BaseModel):
+    language: str
+    voice: str = Field("", max_length=200)  # edge-tts name, "eleven:<id>" or "local:<id>"; "" = the language's default
+    model: str | None = None  # Claude model for the two small calls (default: dub.MODEL)
+
+
+@app.get("/api/projects/{pid}/dubs")
+def dubs_plan(pid: str):
+    """The languages this video can be dubbed into, and the dubs already made."""
+    p = _project(pid)
+    if not pipeline.layers_base(p):
+        raise HTTPException(400, "Render the video first")
+    return pipeline.dubs_plan(p)
+
+
+@app.post("/api/projects/{pid}/dubs")
+async def make_dub(pid: str, body: DubIn):
+    """Dub the video into another language (a version of the project): voice, captions and on-screen texts."""
+    p = _project(pid)
+    if p["status"] in BUSY:
+        raise HTTPException(409, "This video is busy")
+    if not pipeline.layers_base(p):
+        raise HTTPException(400, "Render the video first")
+    if body.language not in dub.LANGUAGES or body.language == (p["request"].get("language") or "English"):
+        raise HTTPException(400, "Pick a language this video isn't in")
+    if body.voice.startswith(localvoice.PREFIX) and body.language != "Vietnamese":
+        raise HTTPException(400, "The voice on this computer speaks Vietnamese only")
+    if pipeline.is_motion(p) and design.dirty(motion.project_root(pid)):
+        raise HTTPException(409, "Render or discard your Design changes first — dubs are made from the rendered video")
+    _require_setup()
+    db.update_project(pid, status="queued", progress=0, error=None)
+    pipeline.spawn(pid, pipeline.make_dub(pid, body.language, body.voice, body.model))
     return db.get_project(pid)
 
 
@@ -1015,6 +1057,7 @@ async def ideas(body: IdeasIn):
 def _with_stage(p: dict) -> dict:
     p["stage"] = pipeline.STAGES.get(p["id"])
     p["formats_job"] = pipeline.FORMAT_JOBS.get(p["id"])
+    p["dub_job"] = pipeline.DUB_JOBS.get(p["id"])
     return p
 
 
@@ -1151,29 +1194,48 @@ def save_post_copy(pid: str, body: PostCopyIn):
     return script
 
 
+@app.put("/api/projects/{pid}/dubs/{lang}/post-copy")
+def save_dub_post(pid: str, lang: str, body: PostCopyIn):
+    """Save the title, caption and hashtags of a dub (Claude wrote them in its language when it was made)."""
+    p = _project(pid)
+    v = pipeline._dub(p, lang)
+    if not v:
+        raise HTTPException(404, "Dub the video into that language first")
+    clean = lambda xs: [x.strip().lstrip("#") for x in xs if x.strip()][:30]  # noqa: E731
+    extra = pipeline._extra(p)
+    post = {**(v.get("post") or {}), "title": body.title.strip(), "description": body.description.strip(),
+            "hashtags": clean(body.hashtags), "youtube_tags": clean(body.youtube_tags)}
+    next(x for x in extra["versions"] if x["file"] == v["file"])["post"] = post
+    db.update_project(pid, extra=extra)
+    return post
+
+
 class CoversIn(BaseModel):
     text: str = Field("", max_length=80)
     version: int | None = None  # default: the latest
     format: str | None = None  # that version's copy in another format (it keeps its own covers)
+    dub: str | None = None  # that version's dub in a language (its code; it keeps its own covers)
 
 
-def _cover_version(p: dict, version: int | None, fmt: str | None) -> dict | None:
+def _cover_version(p: dict, version: int | None, fmt: str | None, lang: str | None = None) -> dict | None:
     if not version:
         return None
-    return next((v for v in pipeline._extra(p)["versions"]
-                 if v["version"] == version and (v.get("format") == fmt if fmt else not v.get("of"))), None)
+    return next((v for v in pipeline._extra(p)["versions"] if v["version"] == version and (
+        v.get("format") == fmt if fmt else v.get("dub") == lang if lang else not v.get("of"))), None)
 
 
 @app.post("/api/projects/{pid}/covers")
 async def make_covers(pid: str, body: CoversIn):
     p = _project(pid)
-    v = _cover_version(p, body.version, body.format)
+    v = _cover_version(p, body.version, body.format, body.dub)
     if body.format and not v:
         raise HTTPException(404, "Make the video in that format first")
+    if body.dub and not v:
+        raise HTTPException(404, "Dub the video into that language first")
     video = VIDEOS_DIR / v["file"] if v else Path(p.get("video_path") or "")
     if not p.get("video_path") or not video.is_file():
         raise HTTPException(400, "Render the video first")
-    script = p.get("script") or {}
+    script = (v.get("post") or {}) if body.dub else p.get("script") or {}  # a dub's cover text is in its language
     text = body.text.strip() or script.get("thumbnail_text") or script.get("title") or p["request"]["topic"][:40]
     brand = brands.get((p.get("timeline") or {}).get("brand_id") or p["request"].get("brand_id"))
     try:
@@ -1182,7 +1244,7 @@ async def make_covers(pid: str, body: CoversIn):
         raise HTTPException(500, f"Could not make covers: {str(e)[:300]}")
     extra = pipeline._extra(p)
     cv = {"version": v["version"] if v else p.get("version"), "text": text, "items": items, "chosen": 0, "at": int(time.time())}
-    if body.format:
+    if body.format or body.dub:
         next(x for x in extra["versions"] if x["file"] == v["file"])["covers"] = cv
     else:
         extra["covers"] = cv
@@ -1191,11 +1253,11 @@ async def make_covers(pid: str, body: CoversIn):
 
 
 @app.put("/api/projects/{pid}/covers/{index}")
-def choose_cover(pid: str, index: int, version: int | None = None, format: str | None = None):
+def choose_cover(pid: str, index: int, version: int | None = None, format: str | None = None, dub: str | None = None):
     p = _project(pid)
     extra = pipeline._extra(p)
-    v = _cover_version(p, version, format) if format else None
-    if format and not v:
+    v = _cover_version(p, version, format, dub) if format or dub else None
+    if (format or dub) and not v:
         raise HTTPException(404)
     cv = (next(x for x in extra["versions"] if x["file"] == v["file"]).get("covers") if v else extra.get("covers")) or {}
     if not 0 <= index < len(cv.get("items") or []):

@@ -8,6 +8,7 @@
 
 synthesize() always returns word timings as [[start, end, word], ...].
 """
+import asyncio
 import base64
 import re
 from pathlib import Path
@@ -21,7 +22,8 @@ API = "https://api.elevenlabs.io/v1"
 # Newest first; we fall back when an account can't use a model.
 ELEVEN_MODELS = ["eleven_v4", "eleven_v3", "eleven_flash_v2_5"]
 LANGUAGE_CODES = {"English": "en", "Vietnamese": "vi", "Spanish": "es", "Portuguese": "pt", "French": "fr",
-                  "German": "de", "Italian": "it", "Indonesian": "id"}
+                  "German": "de", "Italian": "it", "Indonesian": "id", "Thai": "th", "Japanese": "ja", "Korean": "ko",
+                  "Chinese": "zh", "Hindi": "hi"}
 
 
 def cfg() -> dict:
@@ -137,11 +139,15 @@ async def _eleven(text: str, language: str, rate: float, dest: Path, voice_id: s
 
 
 async def _edge(text: str, voice: str, rate: float, dest: Path) -> list[list]:
-    # Microsoft's endpoint now and then answers with no audio; a second try almost always works.
-    try:
-        return await _edge_once(text, voice, rate, dest)
-    except edge_tts.exceptions.NoAudioReceived:
-        return await _edge_once(text, voice, rate, dest)
+    # Microsoft's endpoint now and then answers with no audio (or closes before it); another try a moment later
+    # almost always works. A dub records every line again, so it gets three.
+    for attempt in range(3):
+        try:
+            return await _edge_once(text, voice, rate, dest)
+        except edge_tts.exceptions.NoAudioReceived:
+            if attempt == 2:
+                raise
+            await asyncio.sleep(1.5 * (attempt + 1))
 
 
 async def _edge_once(text: str, voice: str, rate: float, dest: Path) -> list[list]:

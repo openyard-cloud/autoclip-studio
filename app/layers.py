@@ -151,8 +151,10 @@ async def _quick(p: dict, work: Path, report) -> dict:
         scenes.append({"file": name, "start": t, "duration": dur, "media": dur})
         voices.append((await render._to_wav(mp3, cache, dur), t, 1))
         caps.append((await _caption_layer(pid, s, words, dur, tl, style, size), dur))
-        for a, b, group in render.caption_chunks(render.attach_punctuation(words, s["text"]), dur):
-            cues.append((t + a, t + b, " ".join(x[2] for x in group)))
+        spaced = tl.get("language") not in render.SPACELESS
+        shown = render.attach_punctuation(words, s["text"]) if spaced else words
+        for a, b, group in render.caption_chunks(shown, dur, max_chars=18 if spaced else 9):
+            cues.append((t + a, t + b, (" " if spaced else "").join(x[2] for x in group)))
         t += dur
     if style["outro"]:
         v, a, d = await render._encode_bumper(pid, style["outro"], size)
@@ -195,7 +197,8 @@ async def _caption_layer(pid: str, scene: dict, words: list, dur: float, tl: dic
     out = cache / f"caplayer_{key}.mov"
     if out.exists():
         return out
-    ass = render.build_ass(words, scene["text"], dur, size, tl["captions"], style["family"])
+    ass = render.build_ass(words, scene["text"], dur, size, tl["captions"], style["family"],
+                           spaced=tl.get("language") not in render.SPACELESS)
     vf = [f"format=rgba"]
     if ass:
         (cache / f"caplayer_{key}.ass").write_text(ass, encoding="utf-8")

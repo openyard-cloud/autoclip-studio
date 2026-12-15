@@ -66,13 +66,16 @@ The web UI uses this JSON API; you can script it too. Everything runs on the loc
 | POST | `/api/projects/{id}/design/check` | HyperFrames check of the edited video → `{issues, compared}`: only problems not in the version the edits started from |
 | POST | `/api/projects/{id}/design/render` | Render the changes as a new version (HyperFrames, no Claude) |
 | GET | `/api/projects/{id}/design/files/{path}` | The HyperFrames project for the live preview (frames with their texts marked) |
-| POST | `/api/projects/{id}/layers?format=` | Export the latest version as layers (ZIP: scenes, transparent captions, audio stems, SRT, FCPXML) → `extra.layers.file` under `/videos/`; with `format`, its copy in that format → that version's `layers.file` |
+| POST | `/api/projects/{id}/layers?format=&dub=` | Export the latest version as layers (ZIP: scenes, transparent captions, audio stems, SRT, FCPXML) → `extra.layers.file` under `/videos/`; with `format`, its copy in that format (with `dub`, its dub in that language code) → that version's `layers.file` |
 | GET | `/api/projects/{id}/formats` | The other formats the video can be made in → `{engine, format, base, formats: [{format, label, scenes, relayout: [{n, reasons}], version}]}`. Claude Motion: `relayout` lists the scenes that wouldn't read well fitted into that shape (`small` text, mostly `empty` frame) |
+| GET | `/api/projects/{id}/dubs` | The languages the video can be dubbed into → `{engine, language, base, silent, calls, model, languages: [{language, code, font, spaced, version}]}`; `font` is the Google font a dub swaps in for fonts without that script's letters, `calls` the Claude calls per dub (2) |
+| POST | `/api/projects/{id}/dubs` | Dub the video `{language, voice?, model?}` (`voice`: an edge-tts name, `eleven:<id>` or `local:<id>`; default: the language's). Two small Claude calls (default model `haiku`, low effort): the translation of the narration and on-screen texts, then the post copy. Becomes a version `{version, file, dub, language, of, post, fonts, faster, longer, issues}` next to the version it came from; `post` is its title, caption and hashtags in that language; Claude Motion: `faster` (scenes read up to 10% faster), `longer` (scenes held longer, seconds) and `issues` (new check findings) |
+| PUT | `/api/projects/{id}/dubs/{code}/post-copy` | Save a dub's `{title, description, hashtags, youtube_tags}` |
 | POST | `/api/projects/{id}/formats` | Make the video in other formats `{formats: ["shorts"\|"youtube"\|"square"], relayout?}`; each becomes a version `{version, file, format, of}` next to the version it came from (the project's own version is unchanged). `relayout` (Claude Motion): one small Claude call per scene listed in `relayout` |
 | GET | `/api/projects/{id}/activity` | Live steps and latest preview while a video is made |
 | GET | `/api/projects/{id}/usage` | Claude usage of this video |
 | POST, PUT | `/api/projects/{id}/post-copy` | Write (Claude) / save the title, caption, hashtags and keywords |
-| POST, PUT | `/api/projects/{id}/covers`, `/api/projects/{id}/covers/{i}?version=&format=` | Make 3 covers `{text?, version?, format?}` (default: the latest version; with `format`, that version's copy in another format, kept on it as `covers`) / choose one |
+| POST, PUT | `/api/projects/{id}/covers`, `/api/projects/{id}/covers/{i}?version=&format=&dub=` | Make 3 covers `{text?, version?, format?, dub?}` (default: the latest version; with `format` or `dub`, that version's copy in another format or its dub, kept on it as `covers`; a dub's cover text is its own post copy's) / choose one |
 
 `voice`: an edge-tts voice name, `eleven:<voice_id>`, `none` (no voice-over: captions timed to reading speed, music turned up) or empty for the default.
 

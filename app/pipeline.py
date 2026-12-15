@@ -716,24 +716,25 @@ def layers_base(p: dict) -> dict | None:
     return None
 
 
-async def export_layers(pid: str, fmt: str | None = None):
+async def export_layers(pid: str, fmt: str | None = None, lang: str | None = None):
     """The latest (non-edited) version as separate layers for other editors → extra["layers"]; with `fmt`, its copy
-    in that format → that version's "layers"."""
+    in that format (with `lang`, its dub in that language) → that version's "layers"."""
     from . import layers
     p = db.get_project(pid)
-    variant = _variant(p, fmt) if fmt else None
+    variant = _variant(p, fmt) if fmt else _dub(p, lang) if lang else None
     base = variant or layers_base(p)
     if not base:
         raise ValueError("Render the video first")
     activity.start(pid)
-    activity.add(pid, f"Exporting the layers of version {base['version']}" + (f" · {formats.LABELS[fmt]}" if variant else ""))
+    activity.add(pid, f"Exporting the layers of version {base['version']}" + (f" · {variant_label(variant)}" if variant else ""))
     db.update_project(pid, status="rendering", progress=2)
     report = _reporter(pid)
     try:
         async with (_motion_lock if is_motion(p) else _render_lock):
             if variant:
+                root = (formats_root(pid, fmt) if fmt else dubs_root(pid, lang)) if is_motion(p) else None
                 out = await layers.export({**p, "timeline": variant.get("timeline") or p["timeline"]}, base, report,
-                                          root=formats_root(pid, fmt) if is_motion(p) else None, suffix=f"_{fmt}")
+                                          root=root, suffix=f"_{fmt or lang}")
             else:
                 out = await layers.export(p, base, report)
     finally:
@@ -872,18 +873,187 @@ async def _quick_format(pid: str, fmt: str, base: dict, relayout: bool, baseline
 def _save_variant(pid: str, out: Path, base: dict, fmt: str, info: dict):
     """The format's video as a version of the project, next to `base` ("v<N> · 16:9"); an earlier copy of the same
     version in that format is replaced. The project's own version, timeline and video stay as they are."""
+    _save_derived(pid, out, base, {"format": fmt}, f"{formats.LABELS[fmt]} version of v{base['version']}", info)
+
+
+def _save_derived(pid: str, out: Path, base: dict, key: dict, note: str, info: dict):
+    """A video made from `base` (another format, a dub) as a version next to it, told apart by `key`; an earlier one
+    with the same key is replaced."""
     p = db.get_project(pid)
     extra = _extra(p)
-    old = [v for v in extra["versions"] if v.get("of") == base["version"] and v.get("format") == fmt]
+    old = [v for v in extra["versions"] if v.get("of") == base["version"] and all(v.get(k) == x for k, x in key.items())]
     for v in old:  # same file name: its strip, covers and layers belong to the old render
         for f in [f"{Path(v['file']).stem}_strip.jpg", *(c["file"] for c in (v.get("covers") or {}).get("items") or []),
                   (v.get("layers") or {}).get("file")]:
             if f:
                 (VIDEOS_DIR / f).unlink(missing_ok=True)
     extra["versions"] = [v for v in extra["versions"] if v not in old] + [
-        {"version": base["version"], "file": out.name, "format": fmt, "of": base["version"],
-         "note": f"{formats.LABELS[fmt]} version of v{base['version']}", "at": time.time(), **info}]
+        {"version": base["version"], "file": out.name, **key, "of": base["version"], "note": note, "at": time.time(),
+         **info}]
     db.update_project(pid, extra=extra)
+
+
+def variant_label(v: dict) -> str:
+    """"16:9" for a copy in another format, "EN" for a dub."""
+    return v["dub"].upper() if v.get("dub") else formats.LABELS.get(v.get("format"), "")
+
+
+# ---------- dubs: the same video in another language, each a version of the project (dub.py) ----------
+
+# What a running dub is making, for the UI's steps: {pid: {"language": name, "at": step}}.
+DUB_JOBS: dict[str, dict] = {}
+
+
+def dubs_root(pid: str, lang: str) -> Path:
+    """The Claude Motion project copied and dubbed into a language (its code: "en")."""
+    return render.project_dir(pid) / "dubs" / lang
+
+
+def _dub(p: dict, lang: str | None) -> dict | None:
+    """The project's newest dub in a language (its code)."""
+    return next((v for v in reversed(_extra(p)["versions"]) if v.get("of") and v.get("dub") == lang
+                 and (VIDEOS_DIR / v["file"]).exists()), None)
+
+
+def dubs_plan(p: dict) -> dict:
+    """What the Dub card offers: the languages (with the font a dub would switch to) and the dubs already made."""
+    from . import dub
+    base = layers_base(p)
+    source = p["request"].get("language") or "English"
+    out = []
+    for name in dub.LANGUAGES:
+        if name == source:
+            continue
+        code = dub.code(name)
+        item = {"language": name, "code": code, "font": dub.SCRIPT_FONTS.get(dub.script(name), (None,))[0],
+                "spaced": dub.spaced(name), "version": None}
+        if (v := _dub(p, code)):
+            item["version"] = {"version": v["version"], "file": v["file"], "current": bool(base and v["of"] == base["version"])}
+        out.append(item)
+    return {"engine": "motion" if is_motion(p) else "classic", "language": source, "base": base and base["version"],
+            "silent": (p.get("timeline") or {}).get("voice") == tts.NO_VOICE or p["request"].get("voice") == tts.NO_VOICE,
+            "calls": dub.CALLS, "model": dub.MODEL, "languages": out}
+
+
+async def make_dub(pid: str, language: str, voice: str = "", model: str | None = None):
+    """Dub the latest version made from the project's sources into `language` → a version "v<N> · EN" next to it.
+    Two small Claude calls: the translation, then the post copy."""
+    from . import dub
+    p = db.get_project(pid)
+    base = layers_base(p)
+    lang = dub.code(language)
+    DUB_JOBS[pid] = {"language": language, "at": 0}
+    activity.start(pid)
+    db.update_project(pid, status="rendering", progress=1, error=None)
+
+    def step(at: int, value: int, label: str):
+        DUB_JOBS[pid]["at"] = at
+        STAGES[pid] = label
+        db.update_project(pid, progress=max(1, int(value)))
+
+    try:
+        if not base:
+            raise ValueError("Render the video first")
+        source = p["request"].get("language") or "English"
+        motion_dub = is_motion(p)
+        lines = dub.motion_lines(motion.project_root(pid)) if motion_dub else dub.quick_lines(p["timeline"])
+        step(0, 3, "Claude is translating")
+        activity.add(pid, f"Claude is translating the narration and on-screen texts into {language}")
+        result, missed = await dub.translate(lines, source, language, pid, model)
+        if missed:
+            activity.add(pid, f"Kept {len(missed)} text(s) as they were: Claude left them out", "warn")
+        info = {"language": language, "voice": voice, "calls": dub.CALLS}
+        out = VIDEOS_DIR / f"{pid}_v{base['version']}_{lang}.mp4"
+        brand = brands.get((p.get("timeline") or {}).get("brand_id") or p["request"].get("brand_id"))
+        if motion_dub:
+            info.update(await _motion_dub(pid, p, base, result, language, voice, brand, out, step))
+        else:
+            info.update(await _quick_dub(pid, p, result, language, voice, brand, out, step))
+        out.with_suffix(".jpg").unlink(missing_ok=True)  # a dub made again: its thumbnail is of the new render
+        await render.thumbnail(out)
+        step(4, 96, "Claude is writing the caption")
+        narration = " ".join(r["narration"] for r in result.values() if r["narration"])
+        extra = brands.prompt_context(brand)[:1500] if brand else ""
+        try:
+            info["post"] = await dub.post_copy(pid, (p.get("script") or {}).get("title") or p["request"]["topic"][:90],
+                                               narration, language, extra, model)
+            if (c := audio.credit(_music_name(p))) and c not in info["post"].get("description", ""):
+                info["post"]["description"] = f"{info['post'].get('description', '')}\n\n{c}".strip()
+        except Exception as e:  # the dub is made; the caption can be written again from the Export tab
+            log.warning("dub post copy failed for %s", pid, exc_info=True)
+            activity.add(pid, f"Couldn't write the caption in {language}: {str(e)[:160]}", "warn")
+        _save_derived(pid, out, base, {"dub": lang}, f"Dub of v{base['version']}", info)
+        activity.add(pid, f"The {language} dub is ready", "done")
+        db.update_project(pid, status="ready", progress=100, error=None)
+    except asyncio.CancelledError:
+        raise
+    except Exception as e:
+        log.exception("dub %s of %s failed", language, pid)
+        activity.add(pid, f"Couldn't dub it into {language}: {str(e)[:200]}", "warn")
+        db.update_project(pid, status="ready", progress=100, error=f"Dub ({language}): {e.__class__.__name__}: {e}"[:1000])
+    finally:
+        DUB_JOBS.pop(pid, None)
+        STAGES.pop(pid, None)
+
+
+def _music_name(p: dict) -> str | None:
+    if (p.get("timeline") or {}).get("engine") == "classic":
+        return (p.get("timeline") or {}).get("music") or None
+    try:
+        meta = json.loads((motion.project_root(p["id"]) / "audio_meta.json").read_text())
+        return Path((meta.get("bgm") or {}).get("path") or "").name or None
+    except (OSError, ValueError):
+        return None
+
+
+async def _quick_dub(pid: str, p: dict, result: dict, language: str, voice: str, brand: dict | None, out: Path,
+                     step) -> dict:
+    from . import dub
+    tl = dub.quick_timeline(p["timeline"], result, language, voice)
+    text = " ".join(f"{s['text']} {s.get('chapter', '')}" for s in tl["scenes"])
+    info = {}
+    if (font := await dub.caption_font(tl, brand, language, text)):
+        tl["caption_font"] = font
+        info["fonts"] = [{"new": font["family"]}]
+        activity.add(pid, f"Captions in {font['family']}: the video's font has no {language} letters")
+    step(1, 8, "Recording the voice-over")
+    async with _render_lock:
+        db.update_project(pid, status="rendering")
+        tl = await render.render_timeline(pid, tl, out, lambda f: step(1 if f < 0.15 else 3, 8 + f * 86, "Rendering"))
+    return {**info, "timeline": tl}
+
+
+async def _motion_dub(pid: str, p: dict, base: dict, result: dict, language: str, voice: str, brand: dict | None,
+                      out: Path, step) -> dict:
+    from . import dub
+    root = dubs_root(pid, dub.code(language))
+    req = {**p["request"], "language": language, "voice": voice}
+    async with _motion_lock:
+        step(1, 8, "Recording the voice-over")
+        done = await dub.make_motion(pid, motion.project_root(pid), root, result, req, brand)
+        for f in done["fonts"]:
+            activity.add(pid, f"{f['new']} instead of {f['old']}: it has no {language} letters")
+        if done["longer"]:
+            activity.add(pid, "Held longer so every word is said: " + ", ".join(
+                f"scene {x['n']} +{x['s']:.1f}s" for x in done["longer"]))
+        step(2, 30, "Checking the texts")
+        issues, fitted = [], []
+        try:
+            baseline = dub.translated_keys(await _check_keys(pid), done["changed"])
+            found = design.diff_issues(design.issues(await motion.check(root)), baseline)
+            if (fitted := dub.fit_texts(root, dub.flagged(done["changed"], found))):  # Fit them, and look again
+                design.keep(root)
+                found = design.diff_issues(design.issues(await motion.check(root)), baseline)
+            issues = found
+        except Exception:
+            log.warning("dub check failed for %s", pid, exc_info=True)
+        step(3, 45, "Rendering with HyperFrames")
+        await motion.render_edits(pid, req, out, lambda v, label: step(3, 45 + v * 50 // 100, label), low=0, root=root)
+    shutil.rmtree(root / "renders", ignore_errors=True)  # the version keeps the video; the project stays for layers
+    if issues:
+        activity.add(pid, f"The check found {len(issues)} thing(s) to look at in the {language} dub", "warn")
+    return {"fonts": done["fonts"], "faster": done["faster"], "longer": done["longer"],
+            "fitted": len(fitted), "issues": issues}
 
 
 # ---------- review: comments on the render, applied by Claude ----------
