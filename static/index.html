@@ -642,6 +642,7 @@
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
   <symbol id="i-formats" viewBox="0 0 24 24"><rect x="2" y="7" width="14" height="10" rx="1.5"/><rect x="15" y="3" width="7" height="12" rx="1.5"/><rect x="5" y="17" width="5" height="5" rx="1"/></symbol>
+  <symbol id="i-dub" viewBox="0 0 24 24"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol>
   <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
@@ -1068,6 +1069,7 @@
               <button class="btn ghost" x-show="workspaces.length" @click="askMove(cur)" :title="t('Move to a project')"><svg class="i"><use href="#i-folder"/></svg><span x-text="workspaces.find(w => w.id === cur.workspace_id)?.name || t('No project')"></span></button>
               <button class="btn" x-show="isMotion(cur) && cur.video_path && !isBusy(cur)" @click="tplNew = { open:true, name: projTitle(cur), busy:false, ws: cur.workspace_id && !workspaces.find(w => w.id === cur.workspace_id)?.template_id }" :title="t('Make new episodes in this design without designing them again')"><svg class="i"><use href="#i-grid"/></svg><span x-t>Save as template</span></button>
               <button class="btn" x-show="cur.video_path && !isBusy(cur) && route.sub!=='export'" @click="fmGo()" :title="t('Make this video in 9:16, 16:9 or 1:1 without making it again')"><svg class="i"><use href="#i-formats"/></svg><span x-t>Other formats</span></button>
+              <button class="btn" x-show="cur.video_path && !isBusy(cur) && route.sub!=='export'" @click="dubGo()" :title="t('Make this video in another language: voice, captions and on-screen texts')"><svg class="i"><use href="#i-dub"/></svg><span x-t>Dub</span></button>
               <a class="btn" x-show="cur.video_path" :href="expUrl()" :download="expName()" :title="t('Version {v}', {v: expVer()?.version || cur.version})"><svg class="i"><use href="#i-download"/></svg><span x-text="versions().length > 1 ? t('Download v{n}', {n: expVer()?.version || cur.version}) : t('Download')"></span></a>
               <button class="btn" x-show="cur.status==='failed'" @click="retry(cur)" :disabled="missingSetup().length > 0"><svg class="i"><use href="#i-retry"/></svg><span x-t>Retry</span></button>
               <button class="btn ghost danger" :title="t('Delete video')" @click="askDelete(cur)"><svg class="i"><use href="#i-trash"/></svg></button>
@@ -1145,12 +1147,12 @@
                   <div class="lbl" style="margin:4px 0"><span x-t>Versions</span></div>
                   <template x-for="v in versions()" :key="v.file">
                     <div class="ver" :class="(preview||latestFile())===v.file && 'on'" @click="preview = v.file===latestFile() ? null : v.file">
-                      <span class="n" x-text="'v'+v.version"></span><span class="chip fmt" x-show="v.of" x-text="fmtRatio(v.format)"></span><span class="note" x-text="verNote(v)" :title="verNote(v) + (v.model ? ' — ' + modelLabel(v.model) + (v.effort ? ' · ' + effortLabel(v.effort) : '') : '')"></span>
+                      <span class="n" x-text="'v'+v.version"></span><span class="chip fmt" x-show="v.of" x-text="verTag(v)"></span><span class="note" x-text="verNote(v)" :title="verNote(v) + (v.model ? ' — ' + modelLabel(v.model) + (v.effort ? ' · ' + effortLabel(v.effort) : '') : '')"></span>
                       <span class="small muted" x-show="v.model" x-text="modelShort(v.model)"></span>
                       <span class="small muted" x-show="v.file===latestFile()"><span x-t>latest</span></span>
                     </div>
                   </template>
-                  <p class="hint" x-show="preview"><span x-text="expVer()?.of ? t('Viewing the {f} version: Download, Share, covers and layers use it.', {f: fmtRatio(expVer().format)}) : t('Viewing an older version: Download, Share and covers use this version.')"></span> <a href="#" @click.prevent="preview=null" x-t>Back to the latest</a></p>
+                  <p class="hint" x-show="preview"><span x-text="expVer()?.dub ? t('Viewing the {lang} dub: Download, Share, covers and layers use it.', {lang: t(expVer().language)}) : expVer()?.of ? t('Viewing the {f} version: Download, Share, covers and layers use it.', {f: fmtRatio(expVer().format)}) : t('Viewing an older version: Download, Share and covers use this version.')"></span> <a href="#" @click.prevent="preview=null" x-t>Back to the latest</a></p>
                 </div>
               </div>
             </div>
@@ -1595,7 +1597,7 @@
                     <select x-select @change="preview = $event.target.value === latestFile() ? null : $event.target.value" :aria-label="t('Version to export')">
                       <template x-for="v in versions()" :key="v.file"><option :value="v.file" :selected="v.file === (preview || latestFile())" x-text="verLabel(v)"></option></template>
                     </select>
-                    <p class="small muted" style="margin:4px 0 0" x-text="t(expVer()?.of ? 'This video in another format — the player on the left shows it.' : preview ? 'An older version — the player on the left shows it.' : 'The latest version — the player on the left shows it.')"></p>
+                    <p class="small muted" style="margin:4px 0 0" x-text="t(expVer()?.dub ? 'This video in another language — the player on the left shows it.' : expVer()?.of ? 'This video in another format — the player on the left shows it.' : preview ? 'An older version — the player on the left shows it.' : 'The latest version — the player on the left shows it.')"></p>
                   </div>
                   <div class="actions">
                     <a class="btn primary" :href="cur.video_path ? expUrl() : null" :aria-disabled="String(!cur.video_path)" :download="expName()"><svg class="i"><use href="#i-download"/></svg>
@@ -1608,7 +1610,7 @@
                       <span class="ctile"><svg class="i"><use href="#i-layers"/></svg></span>
                       <span class="grow"><span class="t" x-t>Layers for editing</span>
                         <span class="d"><span x-t>Scenes as separate clips, captions on a transparent layer, voice / music / SFX tracks, SRT and a timeline — for CapCut, Premiere, DaVinci Resolve or Final Cut.</span></span>
-                        <span class="d" x-show="layerVer()" style="margin-top:4px"><strong x-text="expVer()?.of ? t('Made from the {f} version of v{n}', {f: fmtRatio(expVer().format), n: layerVer()}) : t('Made from version {n}', {n: layerVer()})"></strong>
+                        <span class="d" x-show="layerVer()" style="margin-top:4px"><strong x-text="expVer()?.dub ? t('Made from the {lang} dub of v{n}', {lang: t(expVer().language), n: layerVer()}) : expVer()?.of ? t('Made from the {f} version of v{n}', {f: fmtRatio(expVer().format), n: layerVer()}) : t('Made from version {n}', {n: layerVer()})"></strong>
                           <span x-show="expVer() && layerVer() !== expVer().version" x-text="' — ' + t('layers come from the latest version made by Claude or the Design tab; older versions and Edit-tab exports can’t be split into layers.')"></span></span></span>
                       <template x-if="layersReady()">
                         <span class="actions" style="gap:6px"><a class="btn sm primary" :href="`/videos/${layersInfo().file}`" download><svg class="i"><use href="#i-download"/></svg><span x-text="t('ZIP · {size}', {size: fmtBytes(layersInfo().size)})"></span></a>
@@ -1654,9 +1656,51 @@
                     <span class="hint" style="margin:0" x-text="fmTimeNote()"></span>
                   </div>
                 </div>
-                <div class="card">
-                  <div class="card-head"><div class="grow"><h2><span x-t>Caption &amp; hashtags</span></h2><p><span x-t>Written by Claude from what the video says — copy them when you post it.</span></p></div>
-                    <button class="btn sm" @click="writePost()" :disabled="postBusy || !status.claude?.ok || !cur.timeline"><span class="spin" x-show="postBusy"></span><svg class="i" x-show="!postBusy"><use href="#i-star"/></svg><span x-t>Write with Claude</span></button></div>
+                <div class="card" id="dub" x-show="cur.video_path" x-effect="route.sub==='export' && cur?.video_path && dubLoad(cur.id, (cur.extra?.versions || []).length, isBusy(cur))">
+                  <div class="card-head"><div class="grow"><h2><span x-t>Dub into another language</span></h2>
+                    <p><span x-t>The same video in another language, without making the picture again: Claude translates the narration and the on-screen texts, a new voice reads them and the captions follow. Music and sound effects stay. Each language is a version with its own cover, caption and hashtags.</span>
+                      <span x-show="dub.plan?.base" x-text="' ' + t('Made from version {v}.', {v: dub.plan?.base})"></span></p></div></div>
+                  <div class="empty small" x-show="!dub.plan && dub.loading"><span class="spin"></span></div>
+                  <p class="hint warn" x-show="dub.error" x-text="dub.error"></p>
+                  <template x-if="dub.plan">
+                    <div>
+                      <div class="pubkit" style="margin-bottom:12px" x-show="dubMade().length" role="group" :aria-label="t('Dubs')">
+                        <template x-for="l in dubMade()" :key="l.code">
+                          <div class="pubrow">
+                            <span class="ctile" aria-hidden="true"><b style="font-size:11px" x-text="l.code.toUpperCase()"></b></span>
+                            <span class="grow"><span class="t" x-text="t(l.language)"></span>
+                              <span class="d"><strong x-text="l.version.current ? t('Made — version {v}', {v: l.version.version}) : t('Made from an older version (v{v}) — make it again for the latest', {v: l.version.version})"></strong></span></span>
+                            <span class="actions" style="gap:6px">
+                              <button type="button" class="btn sm ghost" @click="preview = l.version.file" :title="t('Show it in the player')"><svg class="i"><use href="#i-play"/></svg></button>
+                              <a class="btn sm" :href="`/videos/${l.version.file}`" :download="dubFileName(l)"><svg class="i"><use href="#i-download"/></svg><span x-t>Download</span></a></span>
+                          </div>
+                        </template>
+                      </div>
+                      <div class="grid-2">
+                        <div class="field"><label><span x-t>Language</span></label>
+                          <select x-select x-model="dub.language" @change="dub.voice=''; loadVoices(dub.language)" :aria-label="t('Language')"><template x-for="l in dub.plan.languages" :key="l.code"><option :value="l.language" x-text="t(l.language)" :selected="l.language===dub.language"></option></template></select></div>
+                        <div class="field"><label><span x-t>Voice</span></label>
+                          <div class="actions" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><select x-select x-model="dub.voice" :disabled="dub.plan.silent" :aria-label="t('Voice')"><option value="" x-text="dub.plan.silent ? t('No voice-over (music and captions only)') : t('Default for the language')"></option><template x-for="v in (voices[dub.language]||[])" :key="v.name"><option :value="v.name" x-text="voiceLabel(v)" :selected="v.name===dub.voice"></option></template></select></div>
+                            <button type="button" class="btn icon" :title="t('Listen')" :aria-label="t('Listen')" @click="previewVoice(dub.voice, dub.language, 1, 'dub')" :disabled="dub.plan.silent || (previewing && previewing!=='dub')"><span class="spin" x-show="previewing==='dub'"></span><svg class="i" x-show="previewing!=='dub'"><use href="#i-play"/></svg></button></div></div>
+                      </div>
+                      <p class="small muted" style="margin:0 0 8px" x-show="dubLang()?.font" x-text="t('If the video’s fonts have no {lang} letters, {font} takes their place.', {lang: t(dub.language), font: dubLang()?.font})"></p>
+                      <div class="notice info" style="margin-top:4px">
+                        <svg class="i" style="margin-top:2px"><use href="#i-star"/></svg>
+                        <div style="flex:1;min-width:0"><span x-text="t('Two small Claude calls ({model}): one translates the narration and the on-screen texts together, the other writes the title, caption and hashtags in {lang}.', {model: modelShort(dub.plan.model), lang: t(dub.language)})"></span>
+                          <p class="hint" style="color:inherit;margin:4px 0 0" x-t>A line that runs longer than its scene is read a little faster, then the scene is held longer — no word is cut.</p></div>
+                      </div>
+                      <p class="hint warn" x-show="!status.claude?.ok"><span x-t>Connect Claude in Connections to use this.</span></p>
+                      <div class="actions" style="margin-top:12px;align-items:center">
+                        <button class="btn primary" @click="makeDub()" :disabled="!dub.language || isBusy(cur) || dub.busy || !status.claude?.ok"><span class="spin" x-show="dub.busy"></span><svg class="i" x-show="!dub.busy"><use href="#i-dub"/></svg>
+                          <span x-text="dubLang()?.version ? t('Dub into {lang} again', {lang: t(dub.language)}) : t('Dub into {lang}', {lang: t(dub.language)})"></span></button>
+                        <span class="hint" style="margin:0" x-text="t(dub.plan.engine === 'motion' ? 'A few minutes: HyperFrames renders it again with the new texts.' : 'About a minute.')"></span>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+                <div class="card" x-effect="route.sub==='export' && postFor(expVer()?.file)">
+                  <div class="card-head"><div class="grow"><h2><span x-t>Caption &amp; hashtags</span></h2><p><span x-text="expVer()?.dub ? t('Written by Claude in {lang} when the dub was made — copy them when you post it.', {lang: t(expVer().language)}) : t('Written by Claude from what the video says — copy them when you post it.')"></span></p></div>
+                    <button class="btn sm" x-show="!expVer()?.dub" @click="writePost()" :disabled="postBusy || !status.claude?.ok || !cur.timeline"><span class="spin" x-show="postBusy"></span><svg class="i" x-show="!postBusy"><use href="#i-star"/></svg><span x-t>Write with Claude</span></button></div>
                   <div class="stack">
                     <div class="field"><label><span x-t>Title</span> <span class="muted small" x-text="post.title.length + '/100'"></span></label><input x-model="post.title" maxlength="100"></div>
                     <div class="field"><label><span x-t>Description</span></label><textarea x-model="post.description" rows="3"></textarea></div>
@@ -3259,6 +3303,11 @@ const VOICE_SAMPLES = {
   German: 'Hallo! So klingt dein nächstes Video.',
   Italian: 'Ciao! Ecco come suonerà il tuo prossimo video.',
   Indonesian: 'Halo! Beginilah suara video Anda berikutnya.',
+  Thai: 'สวัสดี! นี่คือเสียงของวิดีโอถัดไปของคุณ',
+  Japanese: 'こんにちは！次の動画はこんな声になります。',
+  Korean: '안녕하세요! 다음 영상은 이런 목소리로 나옵니다.',
+  Chinese: '你好！这就是你下一个视频的声音。',
+  Hindi: 'नमस्ते! आपका अगला वीडियो ऐसा सुनाई देगा।',
 };
 const COMPOSER_KEYS = ['language', 'format', 'duration', 'style', 'style_id', 'playbook_id', 'music', 'sfx', 'voice', 'voice_rate', 'engine', 'model', 'effort', 'brand_id', 'plan'];
 
@@ -3286,6 +3335,7 @@ function app() {
     conn: '',
     hooks: { list:[], loading:false, ab:false, topic:'' }, post: { title:'', description:'', hashtags:'', youtube_tags:'' }, postBusy: false, coverText: '', coverBusy: false, sharing: false,
     fm: { plan:null, key:'', pick:[], relayout:false, busy:false, loading:false, error:'' },
+    dub: { plan:null, key:'', language:'', voice:'', busy:false, loading:false, error:'' },
     musicList: [], sfxList: [], playing: '', musicUp: { mood:'', busy:false }, musicGen: { prompt:'', seconds:60, busy:false },
     styleList: [], styleOpen: false, styleQ: '', styleSrc: '', pbList: [], pbOpen: false,
     mus: { key:'', info:null, text:'', volume:0.12, busy:false },
@@ -3371,6 +3421,7 @@ function app() {
     liveSteps(p) {
       const v = p?.progress || 0;
       if (p?.formats_job) return { list: p.formats_job.formats.map(f => this.t('{f} version', {f: this.fmtRatio(f)})), at: p.formats_job.at };
+      if (p?.dub_job) return { list: ['Translation', 'Voice-over', 'Timing & texts', 'Render', 'Caption & hashtags'], at: p.dub_job.at };
       if (this.isMotion(p)) {
         const list = ['Script', 'Voice-over', 'Scene building', 'Captions & transitions', 'Visual check', 'Render'];
         return { list, at: [32, 40, 72, 83, 88, 101].findIndex(end => v < end) };
@@ -3393,7 +3444,11 @@ function app() {
     // Export follows the version on screen: the one previewed on the left, else the latest.
     expVer() { const f = this.preview || this.latestFile(); return this.versions().find(v => v.file === f) || null; },
     expUrl() { return '/videos/' + (this.expVer()?.file || this.latestFile()); },
-    expName() { const v = this.expVer(), n = v?.version || this.cur?.version; return `${(this.post.title || this.projTitle(this.cur) || 'video').replace(/[\\/:*?"<>|]+/g, '').slice(0, 60)} - v${n}${v?.of ? ' ' + this.fmtRatio(v.format).replace(':', 'x') : ''}.mp4`; },
+    expName() { const v = this.expVer(), n = v?.version || this.cur?.version; return `${(this.post.title || this.projTitle(this.cur) || 'video').replace(/[\\/:*?"<>|]+/g, '').slice(0, 60)} - v${n}${v?.of ? ' ' + this.verTag(v).replace(':', 'x') : ''}.mp4`; },
+    // A version made from another: "16:9" for another format, "EN" for a dub.
+    verTag(v) { return v?.dub ? v.dub.toUpperCase() : this.fmtRatio(v?.format); },
+    // The query that names such a version for covers and layers.
+    verQuery(v) { return v?.dub ? `dub=${v.dub}` : `format=${v.format}`; },
     // Notes the app writes are translated ("Edited (from v2)"); Claude's summaries of an edit stay as written.
     verNote(v) { const m = /v(\d+)/.exec(v.note || ''); return this.t((v.note || '').replace(/v\d+/, 'v{n}'), { n: m?.[1] }); },
     verLabel(v) { return `v${v.version} · ${this.verNote(v)}` + (v.file === this.latestFile() ? ` · ${this.t('latest')}` : '') + ` · ${this.ago(v.at)}`; },
@@ -3441,11 +3496,11 @@ function app() {
       return [this.post.description.trim() || this.post.title.trim(), tags.join(' ')].filter(Boolean).join('\n\n');
     },
     // Layers are made from the latest version that wasn't flattened by the timeline editor.
-    // A copy in another format has its own layers, on its version.
+    // A copy in another format, or a dub, has its own layers, on its version.
     layersReady() { if (this.expVer()?.of) return !!this.expVer().layers; const l = this.cur?.extra?.layers, vs = (this.cur?.extra?.versions || []).filter(v => !v.edited && !v.of); return !!(l && vs.length && l.version === vs[vs.length - 1].version); },
     layersInfo() { return (this.expVer()?.of ? this.expVer().layers : this.cur?.extra?.layers) || {}; },
     async exportLayers() {
-      const v = this.expVer(), q = v?.of ? `?format=${v.format}` : '';
+      const v = this.expVer(), q = v?.of ? `?${this.verQuery(v)}` : '';
       const p = await this.run(() => this.api(`/api/projects/${this.cur.id}/layers${q}`, { method:'POST' }), 'Preparing the layers — the download appears here when they are ready');
       if (p) { this.cur = { ...this.cur, status:'rendering', progress:2 }; this.loadProjects(); }
     },
@@ -3581,7 +3636,9 @@ function app() {
       if (r) { this.hooks.list = r; this.hooks.topic = this.form.topic; if (!r.some(h => h.text === this.form.hook)) this.form.hook = ''; }
     },
     // ---- export: caption & hashtags, covers
-    syncPost() { const s = this.cur?.script || {}; this.post = { title: s.title || '', description: s.description || '', hashtags: (s.hashtags || []).map(h => '#' + h).join(' '), youtube_tags: (s.youtube_tags || []).join(', ') }; this.coverText = this.cur?.extra?.covers?.text || s.thumbnail_text || ''; },
+    // The caption card shows the version on screen: a dub has its own, in its language.
+    postFor(file) { if (this._postFile === file) return; this._postFile = file; this.syncPost(); },
+    syncPost() { const v = this.expVer(), s = (v?.dub ? v.post : this.cur?.script) || {}; this.post = { title: s.title || '', description: s.description || '', hashtags: (s.hashtags || []).map(h => '#' + h).join(' '), youtube_tags: (s.youtube_tags || []).join(', ') }; this.coverText = (v?.of ? v.covers?.text : this.cur?.extra?.covers?.text) || s.thumbnail_text || ''; },
     async writePost() {
       this.postBusy = true;
       const s = await this.run(() => this.api(`/api/projects/${this.cur.id}/post-copy`, { method:'POST' }), 'Written by Claude — review it before you post');
@@ -3589,23 +3646,24 @@ function app() {
       if (s) { this.cur = { ...this.cur, script: s }; this.syncPost(); }
     },
     async savePost() {
-      const split = (v, sep) => v.split(sep).map(x => x.trim().replace(/^#/, '')).filter(Boolean);
-      const s = await this.run(() => this.api(`/api/projects/${this.cur.id}/post-copy`, { method:'PUT', body:{ title: this.post.title, description: this.post.description, hashtags: split(this.post.hashtags, /[\s,]+/), youtube_tags: split(this.post.youtube_tags, ',') } }), 'Saved');
-      if (s) { this.cur = { ...this.cur, script: s }; this.syncPost(); }
+      const split = (v, sep) => v.split(sep).map(x => x.trim().replace(/^#/, '')).filter(Boolean), d = this.expVer()?.dub ? this.expVer() : null;
+      const s = await this.run(() => this.api(`/api/projects/${this.cur.id}/${d ? `dubs/${d.dub}/` : ''}post-copy`, { method:'PUT', body:{ title: this.post.title, description: this.post.description, hashtags: split(this.post.hashtags, /[\s,]+/), youtube_tags: split(this.post.youtube_tags, ',') } }), 'Saved');
+      if (s && d) { const versions = (this.cur.extra?.versions || []).map(x => x.file === d.file ? { ...x, post: s } : x); this.cur = { ...this.cur, extra: { ...(this.cur.extra || {}), versions } }; this.syncPost(); }
+      else if (s) { this.cur = { ...this.cur, script: s }; this.syncPost(); }
     },
     async makeCovers() {
       this.coverBusy = true;
       const v = this.expVer();
-      const cv = await this.run(() => this.api(`/api/projects/${this.cur.id}/covers`, { method:'POST', body:{ text: this.coverText, version: v?.version || null, format: v?.of ? v.format : null } }));
+      const cv = await this.run(() => this.api(`/api/projects/${this.cur.id}/covers`, { method:'POST', body:{ text: this.coverText, version: v?.version || null, format: v?.of && !v.dub ? v.format : null, dub: v?.dub || null } }));
       this.coverBusy = false;
       if (cv) this.setCovers(v, cv);
     },
     async chooseCover(i) {
-      const v = this.expVer(), q = v?.of ? `?version=${v.version}&format=${v.format}` : '';
+      const v = this.expVer(), q = v?.of ? `?version=${v.version}&${this.verQuery(v)}` : '';
       const cv = await this.run(() => this.api(`/api/projects/${this.cur.id}/covers/${i}${q}`, { method:'PUT' }));
       if (cv) this.setCovers(v, cv);
     },
-    // A copy in another format keeps its own covers, on its version.
+    // A copy in another format, or a dub, keeps its own covers, on its version.
     setCovers(v, cv) {
       if (!v?.of) { this.cur = { ...this.cur, extra: { ...(this.cur.extra || {}), covers: cv } }; return; }
       const versions = (this.cur.extra?.versions || []).map(x => x.file === v.file ? { ...x, covers: cv } : x);
@@ -3646,6 +3704,34 @@ function app() {
       if (p) { this.fm.pick = []; this.cur = { ...this.cur, status:'queued', progress:0 }; this.loadProjects(); }
     },
     fmGo() { this.nav(`/projects/${this.cur.id}/export`); setTimeout(() => document.getElementById('other-formats')?.scrollIntoView({ behavior:'smooth', block:'start' }), 120); },
+    // ------------------------------------------------ dubs (the video in another language, each a version)
+    async dubLoad(pid, n, busy) {
+      const key = `${pid}:${n}:${busy}`;
+      if (this.dub.key === key || busy) { this.dub.key = key; return; }
+      this.dub.key = key; this.dub.loading = true; this.dub.error = '';
+      const plan = await this.api(`/api/projects/${pid}/dubs`).catch(e => { this.dub.error = e.message; return null; });
+      if (this.dub.key !== key) return;
+      this.dub.loading = false;
+      const same = this.dub.plan?.id === pid;
+      this.dub.plan = plan && { ...plan, id: pid };
+      const langs = (plan?.languages || []).map(l => l.language);
+      if (!same || !langs.includes(this.dub.language)) {
+        this.dub.language = langs.includes(this.lang === 'vi' ? 'English' : 'Vietnamese') ? (this.lang === 'vi' ? 'English' : 'Vietnamese') : langs[0] || '';
+        this.dub.voice = '';
+      }
+      if (this.dub.language) this.loadVoices(this.dub.language);
+    },
+    dubLang() { return (this.dub.plan?.languages || []).find(l => l.language === this.dub.language) || null; },
+    dubMade() { return (this.dub.plan?.languages || []).filter(l => l.version); },
+    dubFileName(l) { return `${(this.projTitle(this.cur) || 'video').replace(/[\\/:*?"<>|]+/g, '').slice(0, 60)} - v${l.version.version} ${l.code.toUpperCase()}.mp4`; },
+    async makeDub() {
+      this.dub.busy = true;
+      const p = await this.run(() => this.api(`/api/projects/${this.cur.id}/dubs`, { method:'POST', body:{ language: this.dub.language, voice: this.dub.plan?.silent ? '' : this.dub.voice } }),
+        'Dubbing the video — the new language appears under Versions when it is ready');
+      this.dub.busy = false;
+      if (p) { this.cur = { ...this.cur, status:'queued', progress:0 }; this.loadProjects(); }
+    },
+    dubGo() { this.nav(`/projects/${this.cur.id}/export`); setTimeout(() => document.getElementById('dub')?.scrollIntoView({ behavior:'smooth', block:'start' }), 120); },
     async loadMusic() { this.musicList = await this.api('/api/music').catch(() => this.musicList); },
     async loadSfx() { if (!this.sfxList.length) this.sfxList = await this.api('/api/sfx').catch(() => []); },
     playTrack(file, url = null) {
@@ -3735,7 +3821,7 @@ function app() {
       const finished = this.isBusy(this.cur) && !this.isBusy(fresh);
       const gotTimeline = !this.cur.timeline && fresh.timeline;
       const newVersion = fresh.version !== this.cur.version;
-      const formatsJob = this.cur.formats_job || (finished && (fresh.extra?.versions || []).length > (this.cur.extra?.versions || []).length && !newVersion);
+      const formatsJob = this.cur.formats_job || this.cur.dub_job || (finished && (fresh.extra?.versions || []).length > (this.cur.extra?.versions || []).length && !newVersion);
       this.cur = fresh;
       if (newVersion && this.route.sub === 'review') this.enterReview();
       if (newVersion && this.route.sub === 'design') { this.dz.pid = null; this.dzOpen(); }
@@ -3747,6 +3833,7 @@ function app() {
         this.preview = made ? made.file : (fresh.extra?.versions || []).some(v => v.of && v.file === this.preview) ? this.preview : null;
         this.loadProjectUsage();
         if (fresh.error) this.say(fresh.error, true);
+        else if (made?.dub) this.say(this.t('The {lang} dub is ready — it’s under Versions and in Export', {lang: this.t(made.language)}));
         else if (made) this.say(this.t('The {f} version is ready — it’s under Versions and in Export', {f: this.fmtRatio(made.format)}));
         else if (fresh.status === 'ready') this.say(this.t('Version {v} is ready', {v: fresh.version}));
       }
@@ -4979,7 +5066,7 @@ function app() {
       this.mpClose();
     },
     effortLabel(e) { return this.t({ '':'Model default', low:'Low effort', medium:'Medium effort', high:'High effort', xhigh:'Extra-high effort', max:'Max effort' }[e] ?? e); },
-    kindLabel(k) { return this.t({ script:'Script', ideas:'Ideas', edit:'AI edit', motion:'Claude Motion', 'motion-edit':'Claude Motion edit', 'brand-import':'Brand import', template:'Template', episode:'Template episode', music:'Music', reference:'Reference video', plan:'Idea', formats:'Layout for another format' }[k] || k); },
+    kindLabel(k) { return this.t({ script:'Script', ideas:'Ideas', edit:'AI edit', motion:'Claude Motion', 'motion-edit':'Claude Motion edit', 'brand-import':'Brand import', template:'Template', episode:'Template episode', music:'Music', reference:'Reference video', plan:'Idea', formats:'Layout for another format', dub:'Dub translation', post:'Caption & hashtags' }[k] || k); },
     async loadPlan(refresh = false) {
       this.planLoading = true;
       this.plan = await this.api(`/api/claude/plan-usage${refresh ? '?refresh=true' : ''}`).catch(e => ({ error: e.message }));

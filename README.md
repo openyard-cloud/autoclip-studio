@@ -17,7 +17,7 @@
 
 **Open-source studio that turns a topic, a website or a GitHub repo into a finished short video — planned with you, then written, voiced, designed and animated by Claude and edited by you. Paste a TikTok or YouTube link and it makes yours in the same format; turn the videos you like into templates for a whole series. A web UI for everything.**
 
-Make YouTube Shorts, TikToks, Facebook Reels or 16:9 YouTube videos; approve the idea — title, hook and scene list — before anything is made; learn the format of a video you like from its link; review them frame by frame; let Claude apply your comments; change any text, image, caption, font or color yourself, checked for layout and readability before each render; save a video as a template and make the next episodes from a list, in minutes and without designing again; make the same video in the other formats (9:16, 16:9, 1:1) without making it again; export the video — or its layers for CapCut, Premiere and DaVinci — with a caption, hashtags and a cover. It runs on your own computer and uses your own Claude account (subscription or API key). No `.env`, no Docker: every connection is made from the UI.
+Make YouTube Shorts, TikToks, Facebook Reels or 16:9 YouTube videos; approve the idea — title, hook and scene list — before anything is made; learn the format of a video you like from its link; review them frame by frame; let Claude apply your comments; change any text, image, caption, font or color yourself, checked for layout and readability before each render; save a video as a template and make the next episodes from a list, in minutes and without designing again; make the same video in the other formats (9:16, 16:9, 1:1) without making it again; dub it into another language — voice, captions and on-screen texts — without remaking the picture; export the video — or its layers for CapCut, Premiere and DaVinci — with a caption, hashtags and a cover. It runs on your own computer and uses your own Claude account (subscription or API key). No `.env`, no Docker: every connection is made from the UI.
 
 <p align="center">
   <img src="website/public/shots/composer.webp" alt="Describe the video: topic, engine, format, video type, style and sound" width="49%">
@@ -33,8 +33,9 @@ Make YouTube Shorts, TikToks, Facebook Reels or 16:9 YouTube videos; approve the
 </p>
 <p align="center">
   <img src="website/public/shots/formats.webp" alt="Other formats: the same video made in 16:9 and 1:1 as versions, each with its own download" width="98%">
+  <img src="website/public/shots/dub.webp" alt="Dub: a Vietnamese video dubbed into English and Thai as versions, with the language, the voice and the caption written in English" width="98%">
 </p>
-<p align="center"><sub>Describe it · approve the idea · review it frame by frame · change it yourself · make the series · get every format — see the <a href="https://autoclip-connect.thihodev.workers.dev">website</a> for a tour.</sub></p>
+<p align="center"><sub>Describe it · approve the idea · review it frame by frame · change it yourself · make the series · get every format · dub it — see the <a href="https://autoclip-connect.thihodev.workers.dev">website</a> for a tour.</sub></p>
 
 ```
  topic · website · GitHub repo · your files · a video you like (TikTok/YouTube link or file)
@@ -55,7 +56,7 @@ Make YouTube Shorts, TikToks, Facebook Reels or 16:9 YouTube videos; approve the
  review: comment on a moment, a range or a spot ─► Claude applies the round ─► next version
         │
         ▼
- design (Motion, live: texts · images · captions · fonts · colors · pauses, quality check) · timeline editor ─► other formats: 9:16 · 16:9 · 1:1 ─► export: MP4 · layers (CapCut, Premiere, DaVinci) · caption · cover
+ design (Motion, live: texts · images · captions · fonts · colors · pauses, quality check) · timeline editor ─► other formats: 9:16 · 16:9 · 1:1 · dubs in other languages ─► export: MP4 · layers (CapCut, Premiere, DaVinci) · caption · cover
         │
         ▼
  save as template ─► next episodes, one per line: new words, voice and captions in the same design (~3 min, no design run) ─► checked ─► ready
@@ -148,7 +149,7 @@ To finish a video in another editor, **Export → Layers for editing** makes a Z
 The **Export** tab works on the version you pick at its top (the one the player shows; the latest by default):
 
 - **Download** that version (and the chosen cover); on a phone, *Share* hands the file to any app.
-- **Layers for editing** — the ZIP described above, for CapCut, Premiere, DaVinci Resolve and Final Cut. Layers are always made from the latest version made by Claude or the Design tab (the project's sources describe that one), and the tab says which; a copy in another format (see below) has its own layers and covers.
+- **Layers for editing** — the ZIP described above, for CapCut, Premiere, DaVinci Resolve and Final Cut. Layers are always made from the latest version made by Claude or the Design tab (the project's sources describe that one), and the tab says which; a copy in another format or a dub (see below) has its own layers and covers.
 - **Caption & hashtags** — Claude writes the title, caption, hashtags and keywords from what the video actually says; edit, save and copy them when you post.
 - **Cover image** — three covers from different moments with big text in the brand's font and accent color; pick one to download.
 
@@ -158,6 +159,16 @@ The **Export** tab works on the version you pick at its top (the one the player 
 
 - **Quick** renders the timeline again at the new size, in about a minute per format and without Claude. Each background clip is reframed around what matters in it — the part of the picture whose edges and colors stand out (a person, a product), else the centre — so a 16:9 clip cut down to 9:16 keeps its subject.
 - **Claude Motion** lays the HyperFrames project out for the new canvas, then renders it with HyperFrames (a few minutes per format). Each scene is first fitted whole into the new frame — scaled and centred, its own background continuing around it — and the canvas, captions and slide transitions follow the new size; no Claude. Before anything runs, AutoClip lists the scenes that wouldn't read well that way: text that would end up too small, or a frame left mostly empty (a tall 9:16 scene in a wide 16:9 frame covers only a third of it). Tick **Let Claude lay out these scenes** to give each of them to Claude in one small call (the scene's HTML in, layout CSS out — texts, animation and timing untouched); the number of calls is shown before you start, and nothing is sent to Claude without that tick. HyperFrames' check then compares the new layout with the original video: a scene whose layout brought in problems (cut off, overlapping, covered) goes back to the fitted one, and the problems that remain are listed on the version.
+
+## Dub a video into another language
+
+**Dub** (in the Export tab, or the button at the top of a video) makes a finished video in another language — English, Vietnamese, Spanish, Portuguese, French, German, Italian, Indonesian, Thai, Japanese, Korean, Chinese or Hindi — without remaking the picture. Pick the language and a voice (your ElevenLabs voices when connected, else the free Microsoft voices, or your voice on this computer for Vietnamese) and ▶ listen to it first. Each language becomes a version next to the one it came from (*v1 · EN*), which downloads on its own and has its own cover, layers and caption.
+
+- **Two small Claude calls per dub**, on the lightest model (Haiku) at low effort: one translates the narration and every on-screen text together, asked to keep the tone and about the same spoken length so the timing holds; the other writes the title, caption and hashtags in the new language (the Export tab shows them when the dub is on screen).
+- **The voice** is recorded scene by scene. Music and sound effects stay as they are, and the captions are timed again from the new voice.
+- **Quick** renders the timeline again with the new words, over the same clips — each scene lasts as long as its new line (about a minute).
+- **Claude Motion** keeps the picture: no Claude run, no redesign. A line that runs longer than its scene is read a little faster (at most 10%), then the scene is held longer with the Design tab's pause — everything after it moves on, and no word is ever cut. The translated on-screen texts go in the Design tab's way, then HyperFrames' check compares the dub with the original: a translated text that now runs off the video or out of its box is made smaller like **Fit** does (by how much longer it got, never below a readable size) and checked again, and only problems the new texts brought in are listed on the version. Then HyperFrames renders it (a few minutes).
+- **Fonts**: a font without the language's letters (Thai, Japanese, Korean, Chinese, Hindi) is swapped for a Google font that has them (Noto Sans Thai, Noto Sans JP…), and the activity says which. Quick's captions use that font too, downloaded once into the data folder.
 
 AutoClip doesn't connect to social networks or post for you: it focuses on making and editing the video, and you post it wherever you like.
 
@@ -238,6 +249,7 @@ Everything lives in `data/` (`autoclip.db` for settings and projects, renders, b
 | `app/design.py` · `app/editor.py` · `app/layers.py` | Direct edits to Claude Motion projects · the timeline editor's export · layers for other editors |
 | `app/templates.py` | Templates: a Claude Motion video as a series format, and its episodes |
 | `app/formats.py` | Other formats: a video at 9:16, 16:9 or 1:1 (Quick reframing, Claude Motion fitting and re-layout) |
+| `app/dub.py` | Dubs: a video in another language (the translation, fitting the new voice into the scenes, captions, texts and fonts) |
 | `tests/` | The test suite (pytest; no network, no Claude): `pip install -r requirements-dev.txt && python -m pytest` |
 | `static/index.html` · `static/locales/` | The whole UI (Alpine.js) · translations |
 | `website/` | The [website](https://autoclip-connect.thihodev.workers.dev): static files on Cloudflare Workers |
@@ -249,7 +261,7 @@ Contributions are welcome — through pull requests; `main` is protected. Read [
 
 ## Roadmap ideas
 
-- More voices: [Kokoro](https://github.com/hexgrad/kokoro), [F5-TTS](https://github.com/SWivid/F5-TTS) (voice cloning); dubbing a video into other languages.
+- More voices: [Kokoro](https://github.com/hexgrad/kokoro), [F5-TTS](https://github.com/SWivid/F5-TTS) voices beyond Vietnamese (voice cloning for dubs).
 - Templates with per-episode images and data columns (a spreadsheet of episodes), and a template gallery to share.
 - Retention-aware edits: read a TikTok retention graph and fix the scene where viewers swipe away.
 - AI-generated shots (ComfyUI + Wan / LTX-Video); clipping long videos into shorts.

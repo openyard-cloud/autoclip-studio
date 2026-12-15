@@ -334,9 +334,14 @@ def edit_font(root: Path, old: str, new: str, weights: dict | None = None):
     turn into a thin regular."""
     if new not in FONTS:
         raise ValueError("Pick one of the listed fonts")
+    swap_font(root, old, new, FONTS[new][1], weights)
+
+
+def swap_font(root: Path, old: str, new: str, css: str, weights: dict | None = None):
+    """edit_font for any Google font: `css` is its css2 family spec ("Noto+Sans+Thai:wght@400;700")."""
     if old == new:
         return
-    link = f'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={FONTS[new][1]}&display=block" />'
+    link = f'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={css}&display=block" />'
     name = re.compile(r"([\"']?)" + re.escape(old) + r"\1(?=\s*(?:,|;|$|\"|'|\)|!))")
     wmap = {int(k): int(v) for k, v in (weights or {}).items() if str(k).isdigit() and str(v).isdigit()}
     changes = []
@@ -370,7 +375,7 @@ def edit_font(root: Path, old: str, new: str, weights: dict | None = None):
         text = src
         for start, end, rep in sorted(edits, reverse=True):
             text = text[:start] + rep + text[end:]
-        if FONTS[new][1].split(":")[0] not in text:
+        if css.split(":")[0] not in text:
             t = re.search(r"<template\b[^>]*>", text)
             text = (text[:t.end()] + "\n" + link + text[t.end():]) if t else \
                 text.replace("</head>", link + "\n</head>", 1) if "</head>" in text else link + "\n" + text
@@ -542,14 +547,7 @@ def edit_hold(root: Path, scene_id: str, hold: float):
     if abs(delta) < 0.01:
         return
     _before(root)
-    b, total = s["end"], _total((root / "index.html").read_text(encoding="utf-8"))
-    _shift_index(root / "index.html", b, delta, total)
-    _shift_captions(root, b, delta, total)
-    frame = root / s["src"]
-    old = s["duration"]
-    frame.write_text(re.sub(r'data-duration="([\d.]+)"',
-                            lambda m: f'data-duration="{_num(old + delta)}"' if abs(float(m.group(1)) - old) < EPS else m.group(0),
-                            frame.read_text(encoding="utf-8")), encoding="utf-8")
+    extend(root, s, delta)
     meta = root / "audio_meta.json"
     if meta.exists():
         data = json.loads(meta.read_text())
@@ -558,6 +556,19 @@ def edit_hold(root: Path, scene_id: str, hold: float):
             if v.get("frame") == n:
                 v["hold_s"] = round(max(0.0, v.get("hold_s", 0) + delta), 3)
         meta.write_text(json.dumps(data, indent=2))
+
+
+def extend(root: Path, s: dict, delta: float):
+    """Make scene `s` (from scenes()) `delta` seconds longer at its end: its picture holds on, and everything after it
+    — scenes, voices, sounds, captions, transitions — moves by `delta`."""
+    b, total = s["end"], _total((root / "index.html").read_text(encoding="utf-8"))
+    _shift_index(root / "index.html", b, delta, total)
+    _shift_captions(root, b, delta, total)
+    frame = root / s["src"]
+    old = s["duration"]
+    frame.write_text(re.sub(r'data-duration="([\d.]+)"',
+                            lambda m: f'data-duration="{_num(old + delta)}"' if abs(float(m.group(1)) - old) < EPS else m.group(0),
+                            frame.read_text(encoding="utf-8")), encoding="utf-8")
 
 
 def _shift_index(path: Path, b: float, delta: float, total: float):
@@ -572,7 +583,8 @@ def _shift_index(path: Path, b: float, delta: float, total: float):
         src = a.get("src", "")
         if start >= b - EPS:  # after the scene: moves
             raw = re.sub(r'data-start="[^"]*"', f'data-start="{_num(start + delta)}"', raw, count=1)
-        elif start + dur > b + EPS and (tag == "div" or not re.search(r"/(voice|sfx)/", src)):  # spans it: stretches
+        elif (start + dur > b + EPS and (tag == "div" or not re.search(r"/(voice|sfx)/", src))) or \
+                (tag == "div" and start + dur > b - EPS):  # spans it, or a scene that ends right there: stretches
             raw = re.sub(r'data-duration="[^"]*"', f'data-duration="{_num(dur + delta)}"', raw, count=1)
         whole, at = m.group(0), m.start()
         return whole[:m.start(2) - at] + raw + whole[m.end(2) - at:]

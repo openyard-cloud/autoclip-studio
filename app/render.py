@@ -30,7 +30,8 @@ FONT_NAME = "Be Vietnam Pro"
 
 SIZES = {"shorts": (1080, 1920), "tiktok": (1080, 1920), "youtube": (1920, 1080), "square": (1080, 1080)}
 
-# Languages written in Latin script (the bundled caption font covers them, incl. Vietnamese).
+# The bundled caption font covers the Latin-script languages (incl. Vietnamese); a dub into one of the others gets a
+# font that has its letters (dub.py).
 DEFAULT_VOICES = {
     "English": "en-US-AndrewMultilingualNeural",
     "Vietnamese": "vi-VN-HoaiMyNeural",
@@ -40,12 +41,20 @@ DEFAULT_VOICES = {
     "German": "de-DE-ConradNeural",
     "Italian": "it-IT-DiegoNeural",
     "Indonesian": "id-ID-ArdiNeural",
+    "Thai": "th-TH-NiwatNeural",
+    "Japanese": "ja-JP-KeitaNeural",
+    "Korean": "ko-KR-InJoonNeural",
+    "Chinese": "zh-CN-YunxiNeural",
+    "Hindi": "hi-IN-MadhurNeural",
 }
 
 LANGUAGE_LOCALES = {
     "English": "en", "Vietnamese": "vi", "Spanish": "es", "Portuguese": "pt",
     "French": "fr", "German": "de", "Italian": "it", "Indonesian": "id",
+    "Thai": "th", "Japanese": "ja", "Korean": "ko", "Chinese": "zh", "Hindi": "hi",
 }
+# Written without spaces between words: captions join the spoken words directly and hold fewer characters.
+SPACELESS = {"Thai", "Japanese", "Chinese"}
 
 CAPTION_PRESETS = {
     # name: font scale, uppercase, outline, box, highlight word
@@ -340,8 +349,9 @@ def _ass_time(t: float) -> str:
 
 
 def build_ass(words: list, text: str, duration: float, size, captions: dict, font_family: str = FONT_NAME,
-              chapter: str = "") -> str | None:
-    """Captions for one scene; `chapter` shows a chapter title card over its first seconds (long videos)."""
+              chapter: str = "", spaced: bool = True) -> str | None:
+    """Captions for one scene; `chapter` shows a chapter title card over its first seconds (long videos). `spaced`:
+    False for a language written without spaces (Thai, Japanese, Chinese)."""
     preset = CAPTION_PRESETS.get(captions.get("preset", "bold"))
     if not chapter and (not preset or not words):
         return None
@@ -380,17 +390,21 @@ def build_ass(words: list, text: str, duration: float, size, captions: dict, fon
     if chapter:
         lines.append(f"Dialogue: 1,{_ass_time(0)},{_ass_time(min(3.5, duration))},Chapter,,0,0,0,,"
                      f"{{\\fad(250,300)}}{esc(chapter) if preset['upper'] else chapter.replace('{', '(').replace('}', ')')}")
-    for start, end, group in (caption_chunks(attach_punctuation(words, text), duration) if show_captions else []):
+    # Without spaces there are no words in the text to take punctuation from: the spoken words stay as they are.
+    sep = " " if spaced else ""
+    shown = attach_punctuation(words, text) if spaced else words
+    chunks = caption_chunks(shown, duration, max_chars=18 if spaced else 9) if show_captions else []
+    for start, end, group in chunks:
         if preset["highlight"]:
             # One event per spoken word, with that word highlighted.
             for i, (ws, _we, _) in enumerate(group):
                 we = group[i + 1][0] if i + 1 < len(group) else end
-                txt = " ".join(
+                txt = sep.join(
                     f"{{\\c{hl}}}{esc(x[2])}{{\\c{color}}}" if k == i else esc(x[2]) for k, x in enumerate(group)
                 )
                 lines.append(f"Dialogue: 0,{_ass_time(ws if i else start)},{_ass_time(we)},Default,,0,0,0,,{txt}")
         else:
-            txt = " ".join(esc(x[2]) for x in group)
+            txt = sep.join(esc(x[2]) for x in group)
             lines.append(f"Dialogue: 0,{_ass_time(start)},{_ass_time(end)},Default,,0,0,0,,{txt}")
     return "\n".join(lines) + "\n"
 
@@ -456,6 +470,8 @@ def _style(pid: str, tl: dict, brand: dict | None) -> dict:
         f = brands.asset_path(brand["id"], brand["font"]["file"])
         if f.exists():
             font_file, family = f, brand["font"]["family"]
+    if (cf := tl.get("caption_font")) and Path(cf["file"]).exists():  # a dub's font for letters the others lack
+        font_file, family = Path(cf["file"]), cf["family"]
     # libass gets a relative fonts dir (cwd=cache) so paths never need escaping.
     fonts_dir = cache / f"fonts_{_hash(str(font_file))[:8]}"
     if not fonts_dir.exists():
@@ -535,7 +551,7 @@ async def _encode_scene(pid: str, scene: dict, clip_path: Path, voice_dur: float
         vf += [f"crop={w}:{h}"]
     vf += ["fps=30", "setsar=1", "format=yuv420p"]
     ass = None if layers else build_ass(words, scene["text"], voice_dur, size, tl["captions"], style["family"],
-                                        scene.get("chapter", ""))
+                                        scene.get("chapter", ""), tl.get("language") not in SPACELESS)
     if ass:
         (cache / f"cap_{key}.ass").write_text(ass, encoding="utf-8")
         vf.append(f"ass=cap_{key}.ass:fontsdir={style['fonts_dir']}")
