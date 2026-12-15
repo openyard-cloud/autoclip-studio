@@ -19,8 +19,6 @@ jobs:
   motion-install:
     name: motion install
     runs-on: ubuntu-latest
-    env:
-      DATA_DIR: ${{ runner.temp }}/autoclip-data
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -35,6 +33,8 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
           pip install -r requirements.txt
       - name: Bundled HyperFrames skills match the pinned version
+        env:
+          DATA_DIR: ${{ runner.temp }}/autoclip-data
         run: |
           python - <<'EOF'
           import json
@@ -52,6 +52,8 @@ jobs:
           print(len(motion.SKILLS), "HyperFrames", motion.HF_VERSION, "skills bundled")
           EOF
       - name: One-click install on a clean data folder
+        env:
+          DATA_DIR: ${{ runner.temp }}/autoclip-data
         run: |
           python - <<'EOF'
           import asyncio
