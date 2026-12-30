@@ -6,7 +6,7 @@
 </h1>
 
 <p align="center">
-  <a href="https://autoclip-connect.thihodev.workers.dev"><b>Website</b></a> ·
+  <a href="https://autoclip.openyard.cloud"><b>Website</b></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="docs/API.md">API</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
@@ -22,9 +22,9 @@
 </p>
 
 <p align="center">
-  <a href="https://autoclip-connect.thihodev.workers.dev/#made"><img src="website/public/media/made/autoclip-demo-preview.gif" alt="AutoClip Studio's demo, made by AutoClip from its own GitHub repo: turn any GitHub repo into a finished short video" width="288"></a>
+  <a href="https://autoclip.openyard.cloud/#made"><img src="website/public/media/made/autoclip-demo-preview.gif" alt="AutoClip Studio's demo, made by AutoClip from its own GitHub repo: turn any GitHub repo into a finished short video" width="288"></a>
 </p>
-<p align="center"><sub>Made by AutoClip from its own GitHub repo — a 29-second Short, one Claude Motion run on Opus 5.5: 19 minutes and 29.2M tokens, almost all of them cache reads (about $21 at API prices).<br><a href="https://autoclip-connect.thihodev.workers.dev/#made">Watch it with sound</a> · <a href="#made-with-autoclip">more videos made with AutoClip</a></sub></p>
+<p align="center"><sub>Made by AutoClip from its own GitHub repo — a 29-second Short, one Claude Motion run on Opus 5.5: 19 minutes and 29.2M tokens, almost all of them cache reads (about $21 at API prices).<br><a href="https://autoclip.openyard.cloud/#made">Watch it with sound</a> · <a href="#made-with-autoclip">more videos made with AutoClip</a></sub></p>
 
 **Open-source studio that turns a topic, a website or a GitHub repo into a finished short video — planned with you, then written, voiced, designed and animated by Claude and edited by you. Paste a TikTok or YouTube link and it makes yours in the same format; turn the videos you like into templates for a whole series, made from a sheet of episodes. A web UI for everything.**
 
@@ -50,7 +50,7 @@ Make YouTube Shorts, TikToks, Facebook Reels or 16:9 YouTube videos; approve the
   <img src="website/public/shots/formats.webp" alt="Other formats: the same video made in 16:9 and 1:1 as versions, each with its own download" width="98%">
   <img src="website/public/shots/dub.webp" alt="Dub: a Vietnamese video dubbed into English and Thai as versions, with the language, the voice and the caption written in English" width="98%">
 </p>
-<p align="center"><sub>Describe it · approve the idea · review it frame by frame · change it yourself · make the series from a sheet · get every format · dub it — see the <a href="https://autoclip-connect.thihodev.workers.dev">website</a> for a tour.</sub></p>
+<p align="center"><sub>Describe it · approve the idea · review it frame by frame · change it yourself · make the series from a sheet · get every format · dub it — see the <a href="https://autoclip.openyard.cloud">website</a> for a tour.</sub></p>
 
 ```
  topic · website · GitHub repo · your files · a video you like (TikTok/YouTube link or file)
@@ -80,7 +80,7 @@ Make YouTube Shorts, TikToks, Facebook Reels or 16:9 YouTube videos; approve the
 
 ## Made with AutoClip
 
-Every video here was made with AutoClip itself; the time and tokens are from the app's Usage page (Claude Code login on a plan, so no money was charged per token; the dollar figure is what the same tokens cost on the API). Watch them on the [website](https://autoclip-connect.thihodev.workers.dev/#made).
+Every video here was made with AutoClip itself; the time and tokens are from the app's Usage page (Claude Code login on a plan, so no money was charged per token; the dollar figure is what the same tokens cost on the API). Watch them on the [website](https://autoclip.openyard.cloud/#made).
 
 | Video | What it is | Settings | What it took |
 |---|---|---|---|
@@ -314,7 +314,7 @@ Everything lives in `data/` (`autoclip.db` for settings and projects, renders, b
 | `app/updates.py` · `app/changelog.py` | The once-a-day check for a new version · `CHANGELOG.md` sections for release notes |
 | `tests/` | The test suite (pytest; no network, no Claude): `pip install -r requirements-dev.txt && python -m pytest` |
 | `static/index.html` · `static/locales/` | The whole UI (Alpine.js) · translations |
-| `website/` | The [website](https://autoclip-connect.thihodev.workers.dev): static files on Cloudflare Workers |
+| `website/` | The [website](https://autoclip.openyard.cloud): static files on Cloudflare Workers |
 | `app/assets/` | Bundled font, FrameJam styles and playbooks, GSAP and HyperFrames skills (with their licenses), AutoClip playbooks |
 | `examples/` | A brand kit file, the template gallery (`templates/`) and a sheet of episodes with its pictures |
 

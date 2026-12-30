@@ -1,7 +1,11 @@
-# The AutoClip Studio website: static files only (public/), served by Cloudflare Workers.
-# The name keeps the existing address: https://autoclip-connect.thihodev.workers.dev
+# The AutoClip Studio website: static files only (public/), served by Cloudflare Workers
+# at https://autoclip.openyard.cloud. The deploy creates the domain's DNS record and certificate.
 name = "autoclip-connect"
 compatibility_date = "2025-09-01"
+# Keeps the first address, https://autoclip-connect.thihodev.workers.dev, working for links already shared.
+# Without this line, wrangler turns it off once there are routes.
+workers_dev = true
+routes = [{ pattern = "autoclip.openyard.cloud", custom_domain = true }]
 
 [assets]
 directory = "./public"
