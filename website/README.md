@@ -1,6 +1,6 @@
 # AutoClip Studio website
 
-The landing page at https://autoclip-connect.thihodev.workers.dev — static files in `public/`, served by Cloudflare
+The landing page at https://autoclip.openyard.cloud — static files in `public/`, served by Cloudflare
 Workers (free plan).
 
 - `public/index.html` + `site.css`: the page. Screenshots in `public/shots/`, the demo video in `public/media/`,
